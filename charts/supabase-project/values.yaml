@@ -394,17 +394,19 @@ supavisor:
       value: "5"
 
 ## Analytics component configuration
+## Disabled by default. Enable to provide log analytics in Studio.
 ##
 analytics:
-  enable: true
+  enable: false
   replicas: 1
   pod: {}
   service: {}
   config: []
 
 ## Vector component configuration
+## Disabled by default. Enable to collect Kubernetes logs; requires analytics.enable=true.
 ##
 vector:
-  enable: true
+  enable: false
   pod: {}
   config: []
