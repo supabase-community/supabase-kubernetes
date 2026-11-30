@@ -172,11 +172,6 @@ func buildStorageEnvVars(project *ResourceContext, db *supabasev1alpha1.Resolved
 	env := []corev1.EnvVar{
 		helper.EnvVarFromSecret("ANON_KEY", jwtSecret, JWTSecretAnonKey),
 		helper.EnvVarFromSecret("SERVICE_KEY", jwtSecret, JWTSecretServiceKey),
-		helper.EnvVar("POSTGREST_URL", fmt.Sprintf(
-			"http://%s:%d",
-			helper.ServiceFQDN(RestServiceName(project), project.Namespace),
-			DefaultRestPort,
-		)),
 		helper.EnvVarFromSecret("AUTH_JWT_SECRET", jwtSecret, JWTSecretKey),
 		helper.EnvVarFromSecret("JWT_JWKS", jwtSecret, JWTSecretJWKS),
 		helper.EnvVarFromSecret("DB_PASSWORD", db.PasswordRef.Name, db.PasswordRef.Key),

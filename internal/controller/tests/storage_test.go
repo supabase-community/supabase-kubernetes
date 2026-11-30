@@ -27,6 +27,46 @@ const (
 	externalImgproxyURL    = "http://external-imgproxy:8080"
 )
 
+func TestStorageDoesNotDependOnRest(t *testing.T) {
+	ctx, r, p, objects := componentFixture(t)
+	storage, rest := objects[4], objects[1]
+	if err := r.Delete(ctx, rest); err != nil {
+		t.Fatal(err)
+	}
+	sts := &appsv1.StatefulSet{}
+	check := func() {
+		t.Helper()
+		runComponent(t, ctx, r, storage)
+		expectReason(t, ctx, r, storage, "ReconcileSucceeded")
+		if err := r.Get(ctx, client.ObjectKey{Namespace: p.Namespace, Name: "custom-storage-storage"}, sts); err != nil {
+			t.Fatal(err)
+		}
+		expectEnvAbsent(t, sts, "POSTGREST_URL")
+	}
+	check()
+	version := sts.ResourceVersion
+	rest.SetResourceVersion("")
+	if err := r.Create(ctx, rest); err != nil {
+		t.Fatal(err)
+	}
+	duplicate := rest.DeepCopyObject().(*core.Rest)
+	duplicate.Name, duplicate.ResourceVersion, duplicate.UID = "duplicate-rest", "", "duplicate-rest"
+	if err := r.Create(ctx, duplicate); err != nil {
+		t.Fatal(err)
+	}
+	check()
+	if err := r.Delete(ctx, rest); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Delete(ctx, duplicate); err != nil {
+		t.Fatal(err)
+	}
+	check()
+	if sts.ResourceVersion != version {
+		t.Fatal("Rest creation, ambiguity or deletion changed the Storage workload")
+	}
+}
+
 func TestStorageImgproxyConfiguration(t *testing.T) {
 	fromConfigMap := &corev1.EnvVarSource{ConfigMapKeyRef: &corev1.ConfigMapKeySelector{
 		LocalObjectReference: corev1.LocalObjectReference{Name: "image-config"}, Key: "enabled",

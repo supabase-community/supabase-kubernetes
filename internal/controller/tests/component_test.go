@@ -413,20 +413,20 @@ func TestComponentLifecycle(t *testing.T) {
 }
 func TestDependencyRecoveryAndIsolation(t *testing.T) {
 	ctx, r, p, objects := componentFixture(t)
-	storage := objects[4]
-	rest := objects[1]
-	if err := r.Delete(ctx, rest); err != nil {
+	edge := objects[7]
+	envoy := objects[6]
+	if err := r.Delete(ctx, envoy); err != nil {
 		t.Fatal(err)
 	}
-	runComponent(t, ctx, r, storage)
-	expectReason(t, ctx, r, storage, "DependencyNotFound")
-	rest.SetResourceVersion("")
-	if err := r.Create(ctx, rest); err != nil {
+	runComponent(t, ctx, r, edge)
+	expectReason(t, ctx, r, edge, "DependencyNotFound")
+	envoy.SetResourceVersion("")
+	if err := r.Create(ctx, envoy); err != nil {
 		t.Fatal(err)
 	}
-	runComponent(t, ctx, r, storage)
-	expectReason(t, ctx, r, storage, "ReconcileSucceeded")
-	other := rest.DeepCopyObject().(*core.Rest)
+	runComponent(t, ctx, r, edge)
+	expectReason(t, ctx, r, edge, "ReconcileSucceeded")
+	other := envoy.DeepCopyObject().(*core.Envoy)
 	other.Name = "other"
 	other.ResourceVersion = ""
 	other.UID = "other"
@@ -434,16 +434,16 @@ func TestDependencyRecoveryAndIsolation(t *testing.T) {
 	if err := r.Create(ctx, other); err != nil {
 		t.Fatal(err)
 	}
-	runComponent(t, ctx, r, rest)
-	expectReason(t, ctx, r, rest, "ReconcileSucceeded")
+	runComponent(t, ctx, r, edge)
+	expectReason(t, ctx, r, edge, "ReconcileSucceeded")
 	other.Namespace = "other-namespace"
 	other.ResourceVersion = ""
 	other.Spec.ProjectRef.Name = p.Name
 	if err := r.Create(ctx, other); err != nil {
 		t.Fatal(err)
 	}
-	runComponent(t, ctx, r, rest)
-	expectReason(t, ctx, r, rest, "ReconcileSucceeded")
+	runComponent(t, ctx, r, edge)
+	expectReason(t, ctx, r, edge, "ReconcileSucceeded")
 }
 func TestConsumedSecretRollout(t *testing.T) {
 	ctx, r, p, objects := componentFixture(t)

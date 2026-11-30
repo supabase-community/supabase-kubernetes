@@ -18,8 +18,6 @@ storage:
       value: stub
     - name: GLOBAL_S3_ENDPOINT
       value: http://127.0.0.1:9000
-    - name: GLOBAL_S3_PROTOCOL
-      value: http
     - name: GLOBAL_S3_FORCE_PATH_STYLE
       value: "true"
     - name: REGION
