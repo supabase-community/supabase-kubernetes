@@ -27,13 +27,26 @@ func AnalyticsDeployment(c *ResourceContext, db *core.ResolvedDatabase) (*appsv1
 		helper.EnvVarFromSecret("LOGFLARE_PUBLIC_ACCESS_TOKEN", AnalyticsAuthSecretName(c), AuthSecretPublicTokenKey),
 		helper.EnvVarFromSecret("LOGFLARE_PRIVATE_ACCESS_TOKEN", AnalyticsAuthSecretName(c), AuthSecretPrivateTokenKey),
 		helper.EnvVar("LOGFLARE_FEATURE_FLAG_OVERRIDE", "multibackend=true"),
+		// Allow withdrawal from Kubernetes Service endpoints before draining logs.
+		helper.EnvVar("LOGFLARE_SHUTDOWN_WITHDRAWAL_TIMEOUT_MS", "15000"),
 		helper.EnvVarFromSecret("POSTGRES_BACKEND_URL", AnalyticsAuthSecretName(c), AuthSecretURLKey),
 		helper.EnvVar("POSTGRES_BACKEND_SCHEMA", "_analytics"),
 	}
-	probe := func(threshold int32) *corev1.Probe {
-		return &corev1.Probe{ProbeHandler: corev1.ProbeHandler{HTTPGet: &corev1.HTTPGetAction{Path: "/health", Port: intstr.FromInt32(4000)}}, PeriodSeconds: 5, TimeoutSeconds: 5, FailureThreshold: threshold}
+	probe := func(path string, threshold int32) *corev1.Probe {
+		return &corev1.Probe{ProbeHandler: corev1.ProbeHandler{HTTPGet: &corev1.HTTPGetAction{Path: path, Port: intstr.FromInt32(4000)}}, PeriodSeconds: 5, TimeoutSeconds: 5, FailureThreshold: threshold}
 	}
-	pod, err := helper.Overlay(corev1.PodTemplateSpec{ObjectMeta: metav1.ObjectMeta{Labels: AnalyticsLabels(c)}, Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "analytics", Image: defaults.DefaultAnalyticsImage, ImagePullPolicy: corev1.PullIfNotPresent, Env: helper.MergeEnvVars(env, c.Spec.Analytics.Config), Ports: []corev1.ContainerPort{{Name: "analytics", ContainerPort: 4000}}, StartupProbe: probe(16), ReadinessProbe: probe(3), LivenessProbe: probe(10)}}}}, c.Spec.Analytics.Pod)
+	pod, err := helper.Overlay(corev1.PodTemplateSpec{
+		ObjectMeta: metav1.ObjectMeta{Labels: AnalyticsLabels(c)},
+		Spec: corev1.PodSpec{
+			TerminationGracePeriodSeconds: ptr.To(int64(60)),
+			Containers: []corev1.Container{{
+				Name: "analytics", Image: defaults.DefaultAnalyticsImage, ImagePullPolicy: corev1.PullIfNotPresent,
+				Env:          helper.MergeEnvVars(env, c.Spec.Analytics.Config),
+				Ports:        []corev1.ContainerPort{{Name: "analytics", ContainerPort: 4000}},
+				StartupProbe: probe("/health", 16), ReadinessProbe: probe("/ready", 3), LivenessProbe: probe("/health", 10),
+			}},
+		},
+	}, c.Spec.Analytics.Pod)
 	if err != nil {
 		return nil, err
 	}
