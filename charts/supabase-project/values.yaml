@@ -262,6 +262,8 @@ auth:
     #   value: "false"
     # - name: GOTRUE_SAML_RELAY_STATE_VALIDITY_PERIOD
     #   value: "2m0s"
+    # ACS requests per 5 minutes (default: 15, burst: 30).
+    # Applies only when GOTRUE_RATE_LIMIT_HEADER is configured.
     # - name: GOTRUE_SAML_RATE_LIMIT_ASSERTION
     #   value: "15"
     # - name: GOTRUE_SAML_EXTERNAL_URL
