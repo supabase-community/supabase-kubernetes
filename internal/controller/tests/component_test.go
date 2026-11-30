@@ -581,14 +581,20 @@ func TestEdgeRuntimePodConfiguration(t *testing.T) {
 				expectEnvAbsent(t, deployment, "VERIFY_JWT")
 			}
 			container := deployment.Spec.Template.Spec.Containers[0]
-			if strings.Join(container.Args, " ") != "start --user-worker-request-idle-timeout 150000 --main-service /home/deno/functions/main" {
+			if strings.Join(container.Args, " ") != "start --user-worker-request-idle-timeout 150000 --main-service /home/deno/functions/main --event-worker /home/deno/functions/main/events" {
 				t.Fatalf("unexpected runtime arguments: %v", container.Args)
 			}
 			mounts := map[string]corev1.VolumeMount{}
 			for _, mount := range container.VolumeMounts {
 				mounts[mount.MountPath] = mount
 			}
-			for _, file := range []struct{ path, subPath string }{{"main/index.ts", "index.ts"}, {"deno.jsonc", "deno.jsonc"}} {
+			for _, file := range []struct{ path, subPath string }{
+				{"main/index.ts", "index.ts"},
+				{"main/memory-pressure.ts", "memory-pressure.ts"},
+				{"main/logging.ts", "logging.ts"},
+				{"main/events/index.ts", "events-index.ts"},
+				{"deno.jsonc", "deno.jsonc"},
+			} {
 				mount := mounts["/home/deno/functions/"+file.path]
 				if mount.Name != "edge-runtime-config" || mount.SubPath != file.subPath || !mount.ReadOnly {
 					t.Fatalf("runtime file mount is missing or invalid: %+v", mount)

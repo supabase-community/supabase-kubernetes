@@ -24,6 +24,8 @@ func RuntimeConfigMap(project *ResourceContext) *corev1.ConfigMap {
 		Data: map[string]string{
 			"index.ts":           assets.MainFunction,
 			"memory-pressure.ts": assets.FunctionsMemoryPressure,
+			"logging.ts":         assets.FunctionsLogging,
+			"events-index.ts":    assets.FunctionsEventWorker,
 			"deno.jsonc":         assets.FunctionsDenoConfig,
 		},
 	}

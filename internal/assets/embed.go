@@ -63,6 +63,12 @@ var MainFunction string
 //go:embed functions/main/memory-pressure.ts
 var FunctionsMemoryPressure string
 
+//go:embed functions/main/logging.ts
+var FunctionsLogging string
+
+//go:embed functions/main/events/index.ts
+var FunctionsEventWorker string
+
 //go:embed functions/deno.jsonc
 var FunctionsDenoConfig string
 
