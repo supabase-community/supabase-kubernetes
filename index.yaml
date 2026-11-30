@@ -253,6 +253,21 @@ entries:
     version: 0.3.0
   supabase-operator:
   - apiVersion: v2
+    appVersion: 0.8.6
+    created: "2026-11-30T22:43:37.612720881Z"
+    description: Helm chart to deploy a Supabase Operator
+    digest: 346ae0565b488295dae47fd7016557999ad0bb4a03288d35207876a5bf45d4fc
+    icon: https://avatars.githubusercontent.com/u/54469796?s=280&v=4
+    keywords:
+    - kubernetes
+    - operator
+    - supabase
+    name: supabase-operator
+    type: application
+    urls:
+    - https://github.com/supabase-community/supabase-kubernetes/releases/download/supabase-operator-0.8.6/supabase-operator-0.8.6.tgz
+    version: 0.8.6
+  - apiVersion: v2
     appVersion: 0.8.5
     created: "2026-11-25T21:03:23.824410909Z"
     description: Helm chart to deploy a Supabase Operator
@@ -355,6 +370,21 @@ entries:
     version: 0.1.0
   supabase-project:
   - apiVersion: v2
+    appVersion: 0.8.6
+    created: "2026-11-30T22:43:37.78046905Z"
+    description: Helm chart to deploy a Supabase CRDs
+    digest: 5d5a3d7d0f21965c238c095da0481828e2e6cbf5ffc83644cf90f5aa03568a29
+    icon: https://avatars.githubusercontent.com/u/54469796?s=280&v=4
+    keywords:
+    - kubernetes
+    - operator
+    - supabase
+    name: supabase-project
+    type: application
+    urls:
+    - https://github.com/supabase-community/supabase-kubernetes/releases/download/supabase-project-0.8.6/supabase-project-0.8.6.tgz
+    version: 0.8.6
+  - apiVersion: v2
     appVersion: 0.8.5
     created: "2026-11-25T21:03:24.028778589Z"
     description: Helm chart to deploy a Supabase CRDs
@@ -413,4 +443,4 @@ entries:
     urls:
     - https://github.com/supabase-community/supabase-kubernetes/releases/download/supabase-project-0.1.0/supabase-project-0.1.0.tgz
     version: 0.1.0
-generated: "2026-11-25T21:03:24.028865939Z"
+generated: "2026-11-30T22:43:37.780555258Z"
