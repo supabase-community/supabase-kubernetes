@@ -413,20 +413,20 @@ func TestComponentLifecycle(t *testing.T) {
 }
 func TestDependencyRecoveryAndIsolation(t *testing.T) {
 	ctx, r, p, objects := componentFixture(t)
-	storage := objects[4]
-	rest := objects[1]
-	if err := r.Delete(ctx, rest); err != nil {
+	edge := objects[7]
+	envoy := objects[6]
+	if err := r.Delete(ctx, envoy); err != nil {
 		t.Fatal(err)
 	}
-	runComponent(t, ctx, r, storage)
-	expectReason(t, ctx, r, storage, "DependencyNotFound")
-	rest.SetResourceVersion("")
-	if err := r.Create(ctx, rest); err != nil {
+	runComponent(t, ctx, r, edge)
+	expectReason(t, ctx, r, edge, "DependencyNotFound")
+	envoy.SetResourceVersion("")
+	if err := r.Create(ctx, envoy); err != nil {
 		t.Fatal(err)
 	}
-	runComponent(t, ctx, r, storage)
-	expectReason(t, ctx, r, storage, "ReconcileSucceeded")
-	other := rest.DeepCopyObject().(*core.Rest)
+	runComponent(t, ctx, r, edge)
+	expectReason(t, ctx, r, edge, "ReconcileSucceeded")
+	other := envoy.DeepCopyObject().(*core.Envoy)
 	other.Name = "other"
 	other.ResourceVersion = ""
 	other.UID = "other"
@@ -434,16 +434,16 @@ func TestDependencyRecoveryAndIsolation(t *testing.T) {
 	if err := r.Create(ctx, other); err != nil {
 		t.Fatal(err)
 	}
-	runComponent(t, ctx, r, rest)
-	expectReason(t, ctx, r, rest, "ReconcileSucceeded")
+	runComponent(t, ctx, r, edge)
+	expectReason(t, ctx, r, edge, "ReconcileSucceeded")
 	other.Namespace = "other-namespace"
 	other.ResourceVersion = ""
 	other.Spec.ProjectRef.Name = p.Name
 	if err := r.Create(ctx, other); err != nil {
 		t.Fatal(err)
 	}
-	runComponent(t, ctx, r, rest)
-	expectReason(t, ctx, r, rest, "ReconcileSucceeded")
+	runComponent(t, ctx, r, edge)
+	expectReason(t, ctx, r, edge, "ReconcileSucceeded")
 }
 func TestConsumedSecretRollout(t *testing.T) {
 	ctx, r, p, objects := componentFixture(t)
@@ -581,14 +581,20 @@ func TestEdgeRuntimePodConfiguration(t *testing.T) {
 				expectEnvAbsent(t, deployment, "VERIFY_JWT")
 			}
 			container := deployment.Spec.Template.Spec.Containers[0]
-			if strings.Join(container.Args, " ") != "start --user-worker-request-idle-timeout 150000 --main-service /home/deno/functions/main" {
+			if strings.Join(container.Args, " ") != "start --user-worker-request-idle-timeout 150000 --main-service /home/deno/functions/main --event-worker /home/deno/functions/main/events" {
 				t.Fatalf("unexpected runtime arguments: %v", container.Args)
 			}
 			mounts := map[string]corev1.VolumeMount{}
 			for _, mount := range container.VolumeMounts {
 				mounts[mount.MountPath] = mount
 			}
-			for _, file := range []struct{ path, subPath string }{{"main/index.ts", "index.ts"}, {"deno.jsonc", "deno.jsonc"}} {
+			for _, file := range []struct{ path, subPath string }{
+				{"main/index.ts", "index.ts"},
+				{"main/memory-pressure.ts", "memory-pressure.ts"},
+				{"main/logging.ts", "logging.ts"},
+				{"main/events/index.ts", "events-index.ts"},
+				{"deno.jsonc", "deno.jsonc"},
+			} {
 				mount := mounts["/home/deno/functions/"+file.path]
 				if mount.Name != "edge-runtime-config" || mount.SubPath != file.subPath || !mount.ReadOnly {
 					t.Fatalf("runtime file mount is missing or invalid: %+v", mount)

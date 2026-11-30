@@ -2,6 +2,7 @@ package edgeruntime_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	core "github.com/supabase-community/supabase-kubernetes/api/v1alpha1"
@@ -22,7 +23,7 @@ func runtimeContext() *defaults.Context {
 	return state
 }
 
-func TestMemoryMonitorMountAndResourceOverlay(t *testing.T) {
+func TestRuntimeAssetMountsAndResourceOverlay(t *testing.T) {
 	state := runtimeContext()
 	db := &core.ResolvedDatabase{}
 	deployment, err := edge.FunctionsDeployment(state, db)
@@ -56,21 +57,30 @@ func TestMemoryMonitorMountAndResourceOverlay(t *testing.T) {
 		t.Fatal("resource and image overrides must survive the operator defaults")
 	}
 	config := edge.RuntimeConfigMap(state)
-	found := false
+	if !slices.Contains(container.Args, "--event-worker") || !slices.Contains(container.Args, edge.RuntimeConfigPath+"/main/events") {
+		t.Fatal("the runtime must start its mounted event worker")
+	}
+	wantMounts := map[string]string{
+		edge.RuntimeConfigPath + "/main/index.ts":           "index.ts",
+		edge.RuntimeConfigPath + "/main/memory-pressure.ts": "memory-pressure.ts",
+		edge.RuntimeConfigPath + "/main/logging.ts":         "logging.ts",
+		edge.RuntimeConfigPath + "/main/events/index.ts":    "events-index.ts",
+		edge.RuntimeConfigPath + "/deno.jsonc":              "deno.jsonc",
+	}
 	for _, mount := range container.VolumeMounts {
-		if mount.MountPath == edge.RuntimeConfigPath+"/main/memory-pressure.ts" {
-			found = true
-			if mount.Name != "edge-runtime-config" || mount.SubPath != "memory-pressure.ts" || !mount.ReadOnly || config.Data[mount.SubPath] == "" {
-				t.Fatalf("memory monitor must resolve through an individual ConfigMap file: %+v", mount)
+		if key, found := wantMounts[mount.MountPath]; found {
+			if mount.Name != "edge-runtime-config" || mount.SubPath != key || !mount.ReadOnly || config.Data[key] == "" {
+				t.Fatalf("runtime asset must resolve through an individual ConfigMap file: %+v", mount)
 			}
+			delete(wantMounts, mount.MountPath)
 		}
 	}
-	if !found {
-		t.Fatal("function directory overlay removed the memory monitor mount")
+	if len(wantMounts) != 0 {
+		t.Fatalf("function directory overlay removed runtime asset mounts: %v", wantMounts)
 	}
 }
 
-func TestMemoryMonitorChangesRollPods(t *testing.T) {
+func TestRuntimeAssetChangesRollPods(t *testing.T) {
 	state := runtimeContext()
 	config := edge.RuntimeConfigMap(state)
 	deployment, err := edge.FunctionsDeployment(state, &core.ResolvedDatabase{})
@@ -95,14 +105,17 @@ func TestMemoryMonitorChangesRollPods(t *testing.T) {
 	if pod.Annotations["core.supabase.io/inputs-hash"] != before {
 		t.Fatal("unchanged configuration must not trigger another rollout")
 	}
-	config.Data["memory-pressure.ts"] += "\n// Updated monitor\n"
-	if err := c.Update(ctx, config); err != nil {
-		t.Fatal(err)
-	}
-	if err := component.StampInputs(ctx, c, state.Namespace, &pod); err != nil {
-		t.Fatal(err)
-	}
-	if pod.Annotations["core.supabase.io/inputs-hash"] == before {
-		t.Fatal("a changed memory monitor must trigger a rollout for subPath mounts")
+	for _, key := range []string{"memory-pressure.ts", "logging.ts", "events-index.ts"} {
+		before = pod.Annotations["core.supabase.io/inputs-hash"]
+		config.Data[key] += "\n// Updated asset\n"
+		if err := c.Update(ctx, config); err != nil {
+			t.Fatal(err)
+		}
+		if err := component.StampInputs(ctx, c, state.Namespace, &pod); err != nil {
+			t.Fatal(err)
+		}
+		if pod.Annotations["core.supabase.io/inputs-hash"] == before {
+			t.Fatalf("changed %s must trigger a rollout for subPath mounts", key)
+		}
 	}
 }

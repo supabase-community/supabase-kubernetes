@@ -27,6 +27,46 @@ const (
 	externalImgproxyURL    = "http://external-imgproxy:8080"
 )
 
+func TestStorageDoesNotDependOnRest(t *testing.T) {
+	ctx, r, p, objects := componentFixture(t)
+	storage, rest := objects[4], objects[1]
+	if err := r.Delete(ctx, rest); err != nil {
+		t.Fatal(err)
+	}
+	sts := &appsv1.StatefulSet{}
+	check := func() {
+		t.Helper()
+		runComponent(t, ctx, r, storage)
+		expectReason(t, ctx, r, storage, "ReconcileSucceeded")
+		if err := r.Get(ctx, client.ObjectKey{Namespace: p.Namespace, Name: "custom-storage-storage"}, sts); err != nil {
+			t.Fatal(err)
+		}
+		expectEnvAbsent(t, sts, "POSTGREST_URL")
+	}
+	check()
+	version := sts.ResourceVersion
+	rest.SetResourceVersion("")
+	if err := r.Create(ctx, rest); err != nil {
+		t.Fatal(err)
+	}
+	duplicate := rest.DeepCopyObject().(*core.Rest)
+	duplicate.Name, duplicate.ResourceVersion, duplicate.UID = "duplicate-rest", "", "duplicate-rest"
+	if err := r.Create(ctx, duplicate); err != nil {
+		t.Fatal(err)
+	}
+	check()
+	if err := r.Delete(ctx, rest); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Delete(ctx, duplicate); err != nil {
+		t.Fatal(err)
+	}
+	check()
+	if sts.ResourceVersion != version {
+		t.Fatal("Rest creation, ambiguity or deletion changed the Storage workload")
+	}
+}
+
 func TestStorageImgproxyConfiguration(t *testing.T) {
 	fromConfigMap := &corev1.EnvVarSource{ConfigMapKeyRef: &corev1.ConfigMapKeySelector{
 		LocalObjectReference: corev1.LocalObjectReference{Name: "image-config"}, Key: "enabled",
@@ -70,6 +110,7 @@ func TestStorageImgproxyConfiguration(t *testing.T) {
 			env := sts.Spec.Template.Spec.Containers[0].Env
 			g.Expect(env).To(ContainElement(tc.wantEnv))
 			g.Expect(env).To(ContainElement(tc.wantURL))
+			g.Expect(env).To(ContainElement(corev1.EnvVar{Name: "UPLOAD_SIGNED_URL_EXPIRATION_TIME", Value: "7200"}))
 			imgproxy := sts.Spec.Template.Spec.Containers[1]
 			g.Expect(imgproxy.Name).To(Equal("imgproxy"))
 			g.Expect(imgproxy.Image).To(Equal(defaults.DefaultImgproxyImage))
@@ -78,9 +119,13 @@ func TestStorageImgproxyConfiguration(t *testing.T) {
 			g.Expect(imgproxy.Env).To(ContainElements(
 				corev1.EnvVar{Name: "IMGPROXY_BIND", Value: ":5001"},
 				corev1.EnvVar{Name: "IMGPROXY_LOCAL_FILESYSTEM_ROOT", Value: "/"},
-				corev1.EnvVar{Name: "IMGPROXY_USE_ETAG", Value: "true"},
+				corev1.EnvVar{Name: "IMGPROXY_USE_ETAG", Value: "false"},
 				corev1.EnvVar{Name: "IMGPROXY_AUTO_WEBP", Value: "true"},
+				corev1.EnvVar{Name: "IMGPROXY_JPEG_PROGRESSIVE", Value: "true"},
+				corev1.EnvVar{Name: "IMGPROXY_FORMAT_QUALITY", Value: "jpeg=80,avif=62,webp=80"},
 				corev1.EnvVar{Name: "IMGPROXY_MAX_SRC_RESOLUTION", Value: "16.8"},
+				corev1.EnvVar{Name: "IMGPROXY_MAX_SRC_FILE_SIZE", Value: "52428800"},
+				corev1.EnvVar{Name: "IMGPROXY_MAX_ANIMATION_FRAMES", Value: "150"},
 			))
 			for _, probe := range []*corev1.Probe{imgproxy.LivenessProbe, imgproxy.ReadinessProbe} {
 				g.Expect(probe).NotTo(BeNil())
@@ -104,17 +149,20 @@ func TestStorageImgproxyOverlays(t *testing.T) {
 		{Name: "storage", Env: []corev1.EnvVar{{Name: imageTransformationEnv, Value: "false"}}},
 		{Name: "imgproxy", Image: "custom/imgproxy:test",
 			Resources:      corev1.ResourceRequirements{Requests: corev1.ResourceList{corev1.ResourceMemory: resource.MustParse("128Mi")}},
-			Env:            []corev1.EnvVar{{Name: "IMGPROXY_MAX_SRC_RESOLUTION", Value: "32"}},
+			Env:            []corev1.EnvVar{{Name: "IMGPROXY_MAX_SRC_RESOLUTION", Value: "32"}, {Name: "IMGPROXY_USE_ETAG", Value: "true"}},
 			ReadinessProbe: &corev1.Probe{TimeoutSeconds: 10}},
 	}}}}
+	state.Spec.Storage.Config = []corev1.EnvVar{{Name: "UPLOAD_SIGNED_URL_EXPIRATION_TIME", Value: "3600"}}
 	sts, err := storagedefaults.StorageStatefulSet(state, &core.ResolvedDatabase{})
 	g.Expect(err).NotTo(HaveOccurred())
 	g.Expect(sts.Spec.Template.Spec.Containers).To(HaveLen(2))
 	expectEnvValue(t, sts, imageTransformationEnv, "false")
+	expectEnvValue(t, sts, "UPLOAD_SIGNED_URL_EXPIRATION_TIME", "3600")
 	imgproxy := sts.Spec.Template.Spec.Containers[1]
 	g.Expect(imgproxy.Image).To(Equal("custom/imgproxy:test"))
 	g.Expect(imgproxy.Resources.Requests.Memory().String()).To(Equal("128Mi"))
 	g.Expect(imgproxy.Env).To(ContainElement(corev1.EnvVar{Name: "IMGPROXY_MAX_SRC_RESOLUTION", Value: "32"}))
+	g.Expect(imgproxy.Env).To(ContainElement(corev1.EnvVar{Name: "IMGPROXY_USE_ETAG", Value: "true"}))
 	g.Expect(imgproxy.ReadinessProbe.TimeoutSeconds).To(Equal(int32(10)))
 	g.Expect(imgproxy.ReadinessProbe.Exec.Command).To(Equal([]string{"imgproxy", "health"}))
 
@@ -211,7 +259,16 @@ storage:
 	expectEnvValue(t, sts, imgproxyURLEnv, localImgproxyURL)
 	want := values.Storage.Pod.Spec.Containers[0].DeepCopy()
 	want.ImagePullPolicy = corev1.PullIfNotPresent
-	g.Expect(sts.Spec.Template.Spec.Containers[1]).To(Equal(*want))
+	got := sts.Spec.Template.Spec.Containers[1].DeepCopy()
+	// Legacy explicit settings still win, while new defaults fill unset fields.
+	g.Expect(got.Env).To(ConsistOf(append(want.Env,
+		corev1.EnvVar{Name: "IMGPROXY_JPEG_PROGRESSIVE", Value: "true"},
+		corev1.EnvVar{Name: "IMGPROXY_FORMAT_QUALITY", Value: "jpeg=80,avif=62,webp=80"},
+		corev1.EnvVar{Name: "IMGPROXY_MAX_SRC_FILE_SIZE", Value: "52428800"},
+		corev1.EnvVar{Name: "IMGPROXY_MAX_ANIMATION_FRAMES", Value: "150"},
+	)))
+	got.Env, want.Env = nil, nil
+	g.Expect(*got).To(Equal(*want))
 }
 
 var _ = Describe("Storage API", func() {

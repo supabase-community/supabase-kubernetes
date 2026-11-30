@@ -16,12 +16,49 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/kubernetes/scheme"
+	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 )
 
 const otherProjectName = "other-project"
+
+func TestAnalyticsShutdownAndProbeOverrides(t *testing.T) {
+	state := defaults.NewContext(logsProject())
+	state.Spec.Analytics = &core.AnalyticsSpec{}
+	state.Names["Analytics"] = "logs"
+	deployment, err := analytics.AnalyticsDeployment(state, logsDatabase().Status.ResolvedDatabase)
+	if err != nil {
+		t.Fatal(err)
+	}
+	container := deployment.Spec.Template.Spec.Containers[0]
+	if container.ReadinessProbe.HTTPGet.Path != "/ready" || container.StartupProbe.HTTPGet.Path != "/health" || container.LivenessProbe.HTTPGet.Path != "/health" {
+		t.Fatal("only readiness must withdraw Analytics from Service endpoints")
+	}
+	if *deployment.Spec.Template.Spec.TerminationGracePeriodSeconds != 60 || *deployment.Spec.Replicas != 1 {
+		t.Fatal("incorrect default termination grace period or replica count")
+	}
+	expectEnvValue(t, deployment, "LOGFLARE_SHUTDOWN_WITHDRAWAL_TIMEOUT_MS", "15000")
+	state.Spec.Analytics.Config = []corev1.EnvVar{{Name: "LOGFLARE_SHUTDOWN_WITHDRAWAL_TIMEOUT_MS", Value: "5000"}}
+	state.Spec.Analytics.Replicas = ptr.To(int32(2))
+	state.Spec.Analytics.Pod = &corev1.PodTemplateSpec{Spec: corev1.PodSpec{
+		TerminationGracePeriodSeconds: ptr.To(int64(90)),
+		Containers:                    []corev1.Container{{Name: "analytics", Image: "custom/logflare:test", ReadinessProbe: &corev1.Probe{TimeoutSeconds: 8}}},
+	}}
+	deployment, err = analytics.AnalyticsDeployment(state, logsDatabase().Status.ResolvedDatabase)
+	if err != nil {
+		t.Fatal(err)
+	}
+	container = deployment.Spec.Template.Spec.Containers[0]
+	if *deployment.Spec.Template.Spec.TerminationGracePeriodSeconds != 90 || *deployment.Spec.Replicas != 2 || container.Image != "custom/logflare:test" {
+		t.Fatal("Analytics overrides were lost")
+	}
+	if container.ReadinessProbe.TimeoutSeconds != 8 || container.ReadinessProbe.HTTPGet.Path != "/ready" {
+		t.Fatal("readiness timing override must preserve the default handler")
+	}
+	expectEnvValue(t, deployment, "LOGFLARE_SHUTDOWN_WITHDRAWAL_TIMEOUT_MS", "5000")
+}
 
 func logsClient(t *testing.T, objects ...client.Object) client.Client {
 	t.Helper()
