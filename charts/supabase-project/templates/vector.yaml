@@ -11,5 +11,5 @@ metadata:
 spec:
   projectRef:
     name: {{ include "supabase-project.fullname" . | quote }}
-  {{- omit .Values.vector "enable" | toYaml | nindent 2 }}
+  {{- tpl (omit .Values.vector "enable" | toYaml) . | nindent 2 }}
 {{- end }}

@@ -216,7 +216,7 @@ auth:
     # - name: GOTRUE_SMS_MAX_FREQUENCY
     #   value: "60s"
     # - name: GOTRUE_SMS_TEMPLATE
-    #   value: "Your code is {{ .Code }}"
+    #   value: 'Your code is {{ "{{ .Code }}" }}'
     # - name: GOTRUE_SMS_TWILIO_ACCOUNT_SID
     #   valueFrom:
     #     secretKeyRef:
@@ -316,11 +316,22 @@ edgeRuntime:
   # below if the scheduler should reserve less. Container lists replace chart defaults.
   pod:
     spec:
+      volumes: &helloFunctionVolumes
+        - name: hello-function
+          configMap:
+            name: '{{ include "supabase-project.fullname" . }}-hello'
       containers:
         - name: edge-runtime
           resources:
             limits:
               memory: 2Gi
+          volumeMounts:
+            # Mount individual files: Edge Runtime cannot resolve ConfigMap symlinks.
+            - &helloFunctionMount
+              name: hello-function
+              mountPath: /home/deno/functions/hello/index.ts
+              subPath: index.ts
+              readOnly: true
   service: {}
   config:
     - name: VERIFY_JWT
@@ -357,7 +368,14 @@ storage:
 studio:
   enable: true
   replicas: 1
-  pod: {}
+  pod:
+    spec:
+      volumes: *helloFunctionVolumes
+      containers:
+        - name: studio
+          volumeMounts:
+            - <<: *helloFunctionMount
+              mountPath: /app/edge-functions/hello/index.ts
   service: {}
   config:
     - name: DEFAULT_ORGANIZATION_NAME
@@ -412,3 +430,81 @@ vector:
   enable: false
   pod: {}
   config: []
+
+## Additional Kubernetes resources, created/deleted with this Helm release.
+## Accepts a list or map of YAML manifest strings, evaluated with Helm tpl.
+## Example (list):
+## extraObjects:
+##   - |
+##     apiVersion: v1
+##     kind: ConfigMap
+##     metadata:
+##       name: {{ include "supabase-project.fullname" . }}-extra
+##       namespace: {{ .Release.Namespace }}
+##     data:
+##       key: value
+## Example (map):
+## extraObjects:
+##   myConfigMap: |
+##     apiVersion: v1
+##     kind: ConfigMap
+##     metadata:
+##       name: {{ include "supabase-project.fullname" . }}-extra
+##       namespace: {{ .Release.Namespace }}
+##     data:
+##       key: value
+## The default hello function is shared by EdgeRuntime and Studio.
+## Lists are replaced when merging values files. If replacing extraObjects or
+## setting it to [], also remove/replace the hello-function volumes and mounts
+## in BOTH edgeRuntime.pod and studio.pod. Keep other desired list entries.
+##
+extraObjects:
+  - |
+    {{- if or .Values.edgeRuntime.enable .Values.studio.enable }}
+    apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: {{ include "supabase-project.fullname" . }}-hello
+      namespace: {{ .Release.Namespace }}
+      labels:
+        {{- include "supabase-project.labels" . | nindent 4 }}
+    data:
+      index.ts: |
+        // Follow this setup guide to integrate the Deno language server with your editor:
+        // https://deno.land/manual/getting_started/setup_your_environment
+        // This enables autocomplete, go to definition, etc.
+
+        // Setup type definitions for built-in Supabase Runtime APIs
+        import "@supabase/functions-js/edge-runtime.d.ts"
+        import { withSupabase } from "@supabase/server"
+
+        // Logs are visible from 'functions' container inspector
+        console.log("Hello from Functions!");
+
+        // This endpoint uses 'publishable' | 'secret' access, apiKey is required.
+        // Use publishable for Client-facing, key-validated endpoints
+        // Use secret for Server-to-server, internal calls
+        export default {
+          fetch: withSupabase({ auth: ["publishable", "secret"] }, async (req, ctx) => {
+            // Called by another service with a secret key
+            // ctx.supabaseAdmin bypasses RLS — use for privileged operations
+            /*
+            if (ctx.authMode === "secret") {
+              const { user_id } = await req.json();
+              const { data } = await ctx.supabaseAdmin.auth.admin.getUserById(user_id);
+
+              return Response.json({
+                email: data?.user?.email,
+              });
+            }
+            */
+
+            return Response.json({ message: "Hello from Edge Functions!" });
+          }),
+        };
+
+        // To invoke:
+        // curl 'http://localhost:<API_GW_HTTP_PORT>/functions/v1/hello' \
+        //   --header 'apiKey: <sb_publishable/sb_secret key>'
+
+    {{- end }}

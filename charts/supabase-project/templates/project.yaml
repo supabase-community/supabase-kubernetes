@@ -8,4 +8,4 @@ spec:
   databaseRef:
     kind: {{ ternary "ExternalDatabase" "SingleDatabase" .Values.externalDatabase.enable }}
     name: {{ include "supabase-project.fullname" . | quote }}
-  {{- .Values.project | toYaml | nindent 2 }}
+  {{- tpl (.Values.project | toYaml) . | nindent 2 }}
