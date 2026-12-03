@@ -88,8 +88,6 @@ jobs:
   test-e2e:
     name: E2E tests
     runs-on: ubuntu-latest
-    env:
-      KIND_VERSION: v0.33.0
     steps:
       - name: Check out code
         uses: actions/checkout@v4
@@ -98,12 +96,6 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-
-      - name: Install kind
-        run: |
-          curl --fail --location --output ./kind "https://kind.sigs.k8s.io/dl/${KIND_VERSION}/kind-linux-$(go env GOARCH)"
-          chmod +x ./kind
-          sudo mv ./kind /usr/local/bin/kind
 
       - name: Check kind version
         run: kind version
