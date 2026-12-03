@@ -6,5 +6,5 @@ metadata:
   labels:
     {{- include "supabase-project.labels" . | nindent 4 }}
 spec:
-  {{- .Values.singleDatabase | toYaml | nindent 2 }}
+  {{- tpl (.Values.singleDatabase | toYaml) . | nindent 2 }}
 {{- end }}

@@ -11,6 +11,9 @@ edgeRuntime:
   pod:
     spec:
       volumes:
+        - name: hello-function
+          configMap:
+            name: '{{ include "supabase-project.fullname" . }}-hello'
         - name: deno-cache
           persistentVolumeClaim:
             claimName: functions-deno-cache
