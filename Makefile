@@ -61,34 +61,22 @@ vet: ## Run go vet against code.
 test: manifests generate fmt vet setup-envtest ## Run tests.
 	KUBEBUILDER_ASSETS="$(shell "$(ENVTEST)" use $(ENVTEST_K8S_VERSION) --bin-dir "$(LOCALBIN)" -p path)" go test $$(go list ./... | grep -v /e2e) -coverprofile cover.out
 
-# TODO(user): To use a different vendor for e2e tests, modify the setup under 'tests/e2e'.
-# The default setup assumes Kind is pre-installed and builds/loads the Manager Docker image locally.
-# CertManager is installed by default; skip with:
-# - CERT_MANAGER_INSTALL_SKIP=true
-KIND_CLUSTER ?= supabase-operator-test-e2e
+# The Go suite builds the image and owns the isolated Kind cluster.
+E2E_IMAGE ?= supabase-operator
+E2E_IMAGE_TAG ?= e2e
+# Preserve the cluster after success or failure for manual inspection.
+E2E_KEEP_CLUSTER ?= false
+KIND_CLUSTER ?= supabase-test-e2e
 KIND_CLUSTER_DEV ?= supabase-operator-dev
-.PHONY: setup-test-e2e
-setup-test-e2e: ## Set up a Kind cluster for e2e tests if it does not exist
-	@command -v $(KIND) >/dev/null 2>&1 || { \
-		echo "Kind is not installed. Please install Kind manually."; \
-		exit 1; \
-	}
-	@case "$$($(KIND) get clusters)" in \
-		*"$(KIND_CLUSTER)"*) \
-			echo "Kind cluster '$(KIND_CLUSTER)' already exists. Skipping creation." ;; \
-		*) \
-			echo "Creating Kind cluster '$(KIND_CLUSTER)'..."; \
-			$(KIND) create cluster --name $(KIND_CLUSTER) ;; \
-	esac
-
 .PHONY: test-e2e
-test-e2e: setup-test-e2e manifests generate fmt vet ## Run the e2e tests. Expected an isolated environment using Kind.
-	KIND=$(KIND) KIND_CLUSTER=$(KIND_CLUSTER) go test -tags=e2e ./test/e2e/ -v -ginkgo.v
-	$(MAKE) cleanup-test-e2e
-
-.PHONY: cleanup-test-e2e
-cleanup-test-e2e: ## Tear down the Kind cluster used for e2e tests
-	@$(KIND) delete cluster --name $(KIND_CLUSTER)
+# Run packages sequentially so go test streams verbose Ginkgo output immediately.
+test-e2e: manifests generate fmt vet ## Run e2e and utility tests in an isolated Kind environment.
+	KIND=$(KIND) KIND_CLUSTER=$(KIND_CLUSTER) HELM=$(HELM) KUBECTL=$(KUBECTL) \
+		CONTAINER_TOOL=$(CONTAINER_TOOL) E2E_IMAGE=$(E2E_IMAGE) E2E_IMAGE_TAG=$(E2E_IMAGE_TAG) \
+		E2E_KEEP_CLUSTER=$(E2E_KEEP_CLUSTER) \
+		go test -p 1 -tags=e2e ./test/... -count=1 -timeout=45m \
+			-coverpkg=./test/utils -coverprofile=cover-e2e.out -v -ginkgo.v
+	go tool cover -func=cover-e2e.out | awk '/^total:/ { passed = ($$3 == "100.0%") } END { exit !passed }'
 
 ##@ Local Development
 
