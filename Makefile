@@ -69,11 +69,12 @@ E2E_KEEP_CLUSTER ?= false
 KIND_CLUSTER ?= supabase-test-e2e
 KIND_CLUSTER_DEV ?= supabase-operator-dev
 .PHONY: test-e2e
+# Run packages sequentially so go test streams verbose Ginkgo output immediately.
 test-e2e: manifests generate fmt vet ## Run e2e and utility tests in an isolated Kind environment.
 	KIND=$(KIND) KIND_CLUSTER=$(KIND_CLUSTER) HELM=$(HELM) KUBECTL=$(KUBECTL) \
 		CONTAINER_TOOL=$(CONTAINER_TOOL) E2E_IMAGE=$(E2E_IMAGE) E2E_IMAGE_TAG=$(E2E_IMAGE_TAG) \
 		E2E_KEEP_CLUSTER=$(E2E_KEEP_CLUSTER) \
-		go test -tags=e2e ./test/... -count=1 -timeout=45m \
+		go test -p 1 -tags=e2e ./test/... -count=1 -timeout=45m \
 			-coverpkg=./test/utils -coverprofile=cover-e2e.out -v -ginkgo.v
 	go tool cover -func=cover-e2e.out | awk '/^total:/ { passed = ($$3 == "100.0%") } END { exit !passed }'
 
