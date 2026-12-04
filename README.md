@@ -50,25 +50,22 @@ Before you begin, make sure you have:
 
 - A Kubernetes cluster (1.28+ recommended)
 - `kubectl` configured to connect to your cluster
-- `helm` 3.x+
+- `helm` 3.8+
 
-Add the Supabase Helm repository:
-
-```bash
-helm repo add supabase https://supabase-community.github.io/supabase-kubernetes
-helm repo update
-```
+Charts are distributed through the GitHub Container Registry (GHCR). Install them directly using OCI references.
 
 ### Deploy the Operator
 
 Deploy the Operator into the `supabase-operator` namespace:
 
+<!-- x-release-please-start-version -->
 ```bash
-helm install supabase-operator supabase/supabase-operator \
+helm install supabase-operator oci://ghcr.io/supabase-community/charts/supabase-operator \
   --version 0.8.6 \
   --namespace supabase-operator \
   --create-namespace
 ```
+<!-- x-release-please-end -->
 
 This installs the CRDs and deploys the controller in a single step.
 
@@ -76,11 +73,13 @@ This installs the CRDs and deploys the controller in a single step.
 
 The `supabase-project` chart creates a `SingleDatabase`, a `Project`, and the enabled component resources. Install it with the default public URL (`http://localhost:8000`):
 
+<!-- x-release-please-start-version -->
 ```bash
-helm install supabase supabase/supabase-project \
+helm install supabase oci://ghcr.io/supabase-community/charts/supabase-project \
   --version 0.8.6 \
   --set fullnameOverride=supabase
 ```
+<!-- x-release-please-end -->
 
 The Operator will provision the Postgres StatefulSet, the component Deployments, Services, Secrets, and run sync Jobs to configure JWT keys and the database.
 
@@ -112,11 +111,15 @@ enabled, and Service overrides must preserve its named port `envoy`.
 
 ## Versions and Upstream
 
-The Operator and the `supabase-operator` and `supabase-project` charts share the version of the Supabase self-hosted release they target. Operator `v0.8.6` and both charts at `0.8.6` target upstream [`self-hosted/v0.8.6`](https://github.com/supabase/supabase/releases/tag/self-hosted/v0.8.6). Install matching versions of the two charts.
+<!-- x-release-please-start-version -->
+The Operator and its charts target Supabase self-hosted [`v0.8.6`][upstream-release]. The Operator adapts upstream behavior to Kubernetes and does not imply support for every optional Docker Compose configuration or a stable Kubernetes API.
 
-This version identifies the upstream baseline. The Operator aims to follow its behavior while adapting it to Kubernetes; it does not imply support for every optional Docker Compose configuration or a stable Kubernetes API.
+Before upgrading, read the [upstream self-hosted changelog](https://github.com/supabase/supabase/blob/self-hosted/v0.8.6/docker/CHANGELOG.md) for component changes and upgrade requirements, and the [Operator release notes](https://github.com/supabase-community/supabase-kubernetes/releases) for Kubernetes-specific changes.
 
-Before upgrading, read the [upstream self-hosted changelog](https://github.com/supabase/supabase/blob/master/docker/CHANGELOG.md) for component changes and upgrade requirements, and the [Operator release notes](https://github.com/supabase-community/supabase-kubernetes/releases) for Kubernetes-specific changes. Release notes link to the changelog at the corresponding upstream tag.
+[upstream-release]: https://github.com/supabase/supabase/releases/tag/self-hosted/v0.8.6
+<!-- x-release-please-end -->
+
+See [RELEASES.md](./RELEASES.md) for version selection, publication and recovery instructions.
 
 ## Contributing
 
