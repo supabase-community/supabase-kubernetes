@@ -61,7 +61,7 @@ Deploy the Operator into the `supabase-operator` namespace:
 <!-- x-release-please-start-version -->
 ```bash
 helm install supabase-operator oci://ghcr.io/supabase-community/charts/supabase-operator \
-  --version 0.8.6 \
+  --version 0.9.0 \
   --namespace supabase-operator \
   --create-namespace
 ```
@@ -76,7 +76,7 @@ The `supabase-project` chart creates a `SingleDatabase`, a `Project`, and the en
 <!-- x-release-please-start-version -->
 ```bash
 helm install supabase oci://ghcr.io/supabase-community/charts/supabase-project \
-  --version 0.8.6 \
+  --version 0.9.0 \
   --set fullnameOverride=supabase
 ```
 <!-- x-release-please-end -->
@@ -112,11 +112,11 @@ enabled, and Service overrides must preserve its named port `envoy`.
 ## Versions and Upstream
 
 <!-- x-release-please-start-version -->
-The Operator and its charts target Supabase self-hosted [`v0.8.6`][upstream-release]. The Operator adapts upstream behavior to Kubernetes and does not imply support for every optional Docker Compose configuration or a stable Kubernetes API.
+The Operator and its charts target Supabase self-hosted [`v0.9.0`][upstream-release]. The Operator adapts upstream behavior to Kubernetes and does not imply support for every optional Docker Compose configuration or a stable Kubernetes API.
 
-Before upgrading, read the [upstream self-hosted changelog](https://github.com/supabase/supabase/blob/self-hosted/v0.8.6/docker/CHANGELOG.md) for component changes and upgrade requirements, and the [Operator release notes](https://github.com/supabase-community/supabase-kubernetes/releases) for Kubernetes-specific changes.
+Before upgrading, read the [upstream self-hosted changelog](https://github.com/supabase/supabase/blob/self-hosted/v0.9.0/docker/CHANGELOG.md) for component changes and upgrade requirements, and the [Operator release notes](https://github.com/supabase-community/supabase-kubernetes/releases) for Kubernetes-specific changes.
 
-[upstream-release]: https://github.com/supabase/supabase/releases/tag/self-hosted/v0.8.6
+[upstream-release]: https://github.com/supabase/supabase/releases/tag/self-hosted/v0.9.0
 <!-- x-release-please-end -->
 
 See [RELEASES.md](./RELEASES.md) for version selection, publication and recovery instructions.
