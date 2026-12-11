@@ -46,6 +46,7 @@ externalDatabase:
 ## SingleDatabase configuration
 ##
 singleDatabase:
+  replicas: 1
   pod: {}
   service: {}
   storage:

@@ -52,6 +52,17 @@ spec:
               pod:
                 description: Pod overlays the operator-generated Pod template.
                 x-kubernetes-preserve-unknown-fields: true
+              replicas:
+                default: 1
+                description: |-
+                  Replicas defines the number of database instances. Set to 0 to stop
+                  the database while keeping its PersistentVolumeClaim. A stopped database
+                  reports Ready=False, so components stop reconciling: scale them to 0
+                  before the database, and start the database before them.
+                format: int32
+                maximum: 1
+                minimum: 0
+                type: integer
               service:
                 description: Service defines the configuration for the component Service.
                 properties:
