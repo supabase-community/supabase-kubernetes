@@ -62,7 +62,7 @@ func PostgresStatefulSet(db *supabasev1alpha1.SingleDatabase, secretHash string)
 		},
 		Spec: appsv1.StatefulSetSpec{
 			ServiceName: PostgresServiceName(db),
-			Replicas:    ptr.To(int32(1)),
+			Replicas:    postgresReplicas(db),
 			Selector: &metav1.LabelSelector{
 				MatchLabels: PostgresSelectorLabels(db),
 			},
@@ -71,6 +71,14 @@ func PostgresStatefulSet(db *supabasev1alpha1.SingleDatabase, secretHash string)
 	}
 
 	return sts, nil
+}
+
+// postgresReplicas returns the number of Postgres replicas from the spec or the default.
+func postgresReplicas(db *supabasev1alpha1.SingleDatabase) *int32 {
+	if db.Spec.Replicas != nil {
+		return db.Spec.Replicas
+	}
+	return ptr.To(int32(1))
 }
 
 // podAnnotations returns the merged pod annotations for a SingleDatabase,

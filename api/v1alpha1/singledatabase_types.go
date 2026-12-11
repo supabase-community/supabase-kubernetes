@@ -29,6 +29,14 @@ type SingleDatabaseSpec struct {
 	// +kubebuilder:validation:Schemaless
 	Pod *corev1.PodTemplateSpec `json:"pod,omitempty"`
 
+	// Replicas defines the number of database instances. Set to 0 to stop
+	// the database while keeping its PersistentVolumeClaim.
+	// +optional
+	// +kubebuilder:default=1
+	// +kubebuilder:validation:Minimum=0
+	// +kubebuilder:validation:Maximum=1
+	Replicas *int32 `json:"replicas,omitempty"`
+
 	// Service defines the configuration for the component Service.
 	// +optional
 	Service *ServiceTemplate `json:"service,omitempty"`

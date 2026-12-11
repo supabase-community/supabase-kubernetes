@@ -24,6 +24,7 @@ import (
 
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -196,6 +197,68 @@ var _ = Describe("SingleDatabase Controller", func() {
 				sts := &appsv1.StatefulSet{}
 				g.Expect(k8sClient.Get(ctx, stsKey, sts)).To(Succeed())
 				g.Expect(sts.Spec.Template.Labels).To(HaveKeyWithValue("custom-label", "applied"))
+			}, defaultTimeout, defaultPolling).Should(Succeed())
+		})
+	})
+	Context("when spec.replicas is set", func() {
+		It("defaults to one replica and accepts only zero or one", func() {
+			db := newSingleDatabase("pg")
+			Expect(k8sClient.Create(ctx, db)).To(Succeed())
+			Expect(db.Spec.Replicas).To(HaveValue(Equal(int32(1))))
+
+			for _, invalid := range []int32{-1, 2} {
+				bad := newSingleDatabase("pg-invalid")
+				bad.Spec.Replicas = &invalid
+				Expect(apierrors.IsInvalid(k8sClient.Create(ctx, bad))).To(BeTrue(), "replicas=%d", invalid)
+			}
+		})
+
+		It("scales the StatefulSet to zero and back while keeping the PVC", func() {
+			db := newSingleDatabase("pg")
+			Expect(k8sClient.Create(ctx, db)).To(Succeed())
+
+			dbKey := types.NamespacedName{Name: db.Name, Namespace: ns}
+			stsKey := types.NamespacedName{Name: singledatabase.PostgresStatefulSetName(db), Namespace: ns}
+			pvcKey := types.NamespacedName{Name: singledatabase.PostgresPVCName(db), Namespace: ns}
+			setReplicas := func(n int32) {
+				Eventually(func(g Gomega) {
+					got := &supabasev1alpha1.SingleDatabase{}
+					g.Expect(k8sClient.Get(ctx, dbKey, got)).To(Succeed())
+					got.Spec.Replicas = &n
+					g.Expect(k8sClient.Update(ctx, got)).To(Succeed())
+				}, defaultTimeout, defaultPolling).Should(Succeed())
+			}
+			expectStatefulSetReplicas := func(n int32) {
+				Eventually(func(g Gomega) {
+					sts := &appsv1.StatefulSet{}
+					g.Expect(k8sClient.Get(ctx, stsKey, sts)).To(Succeed())
+					g.Expect(sts.Spec.Replicas).To(HaveValue(Equal(n)))
+				}, defaultTimeout, defaultPolling).Should(Succeed())
+			}
+
+			expectStatefulSetReplicas(1)
+			markStatefulSetReady(stsKey.Name)
+
+			setReplicas(0)
+			expectStatefulSetReplicas(0)
+			markStatefulSetReady(stsKey.Name)
+			Eventually(func(g Gomega) {
+				got := &supabasev1alpha1.SingleDatabase{}
+				g.Expect(k8sClient.Get(ctx, dbKey, got)).To(Succeed())
+				g.Expect(meta.IsStatusConditionTrue(got.Status.Conditions, reconciler.ConditionTypeReady)).To(BeTrue())
+			}, defaultTimeout, defaultPolling).Should(Succeed())
+			Consistently(func() error {
+				return k8sClient.Get(ctx, pvcKey, &corev1.PersistentVolumeClaim{})
+			}, 2*time.Second, defaultPolling).Should(Succeed())
+
+			setReplicas(1)
+			expectStatefulSetReplicas(1)
+			Eventually(func(g Gomega) {
+				got := &supabasev1alpha1.SingleDatabase{}
+				g.Expect(k8sClient.Get(ctx, dbKey, got)).To(Succeed())
+				cond := meta.FindStatusCondition(got.Status.Conditions, reconciler.ConditionTypeReady)
+				g.Expect(cond).NotTo(BeNil())
+				g.Expect(cond.Reason).To(Equal("StatefulSetNotReady"))
 			}, defaultTimeout, defaultPolling).Should(Succeed())
 		})
 	})
