@@ -141,6 +141,16 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	if sts.Spec.Replicas != nil {
 		replicas = *sts.Spec.Replicas
 	}
+	// A stopped database must not report Ready, or Projects and Migrations would run Jobs against it.
+	if replicas == 0 {
+		logger.Info("Database is stopped", "replicas", replicas)
+		reconciler.SetNotReady(db, "Stopped", "Database is scaled to zero replicas")
+		if statusErr := reconciler.UpdateStatus(ctx, r.Client, db); statusErr != nil {
+			logger.Error(statusErr, "Failed to update status for stopped database")
+			return ctrl.Result{}, statusErr
+		}
+		return ctrl.Result{}, nil
+	}
 	if sts.Status.ReadyReplicas < replicas {
 		logger.Info("Waiting for StatefulSet to be ready", "readyReplicas", sts.Status.ReadyReplicas, "replicas", replicas)
 		reconciler.SetNotReady(db, "StatefulSetNotReady", "Waiting for StatefulSet pods to be ready")

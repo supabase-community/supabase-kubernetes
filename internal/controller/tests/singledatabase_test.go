@@ -245,7 +245,10 @@ var _ = Describe("SingleDatabase Controller", func() {
 			Eventually(func(g Gomega) {
 				got := &supabasev1alpha1.SingleDatabase{}
 				g.Expect(k8sClient.Get(ctx, dbKey, got)).To(Succeed())
-				g.Expect(meta.IsStatusConditionTrue(got.Status.Conditions, reconciler.ConditionTypeReady)).To(BeTrue())
+				cond := meta.FindStatusCondition(got.Status.Conditions, reconciler.ConditionTypeReady)
+				g.Expect(cond).NotTo(BeNil())
+				g.Expect(cond.Status).To(Equal(metav1.ConditionFalse))
+				g.Expect(cond.Reason).To(Equal("Stopped"))
 			}, defaultTimeout, defaultPolling).Should(Succeed())
 			Consistently(func() error {
 				return k8sClient.Get(ctx, pvcKey, &corev1.PersistentVolumeClaim{})

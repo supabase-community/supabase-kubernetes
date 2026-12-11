@@ -30,7 +30,9 @@ type SingleDatabaseSpec struct {
 	Pod *corev1.PodTemplateSpec `json:"pod,omitempty"`
 
 	// Replicas defines the number of database instances. Set to 0 to stop
-	// the database while keeping its PersistentVolumeClaim.
+	// the database while keeping its PersistentVolumeClaim. A stopped database
+	// reports Ready=False, so components stop reconciling: scale them to 0
+	// before the database, and start the database before them.
 	// +optional
 	// +kubebuilder:default=1
 	// +kubebuilder:validation:Minimum=0
