@@ -140,9 +140,9 @@ auth:
 
     # Phone authentication
     - name: GOTRUE_EXTERNAL_PHONE_ENABLED
-      value: "true"
+      value: "false"
     - name: GOTRUE_SMS_AUTOCONFIRM
-      value: "true"
+      value: "false"
 
     # Uncomment to bypass nonce checking in the ID token flow.
     # - name: GOTRUE_EXTERNAL_SKIP_NONCE_CHECK

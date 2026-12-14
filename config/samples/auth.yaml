@@ -20,9 +20,9 @@ spec:
     - name: GOTRUE_MAILER_AUTOCONFIRM
       value: "false"
     - name: GOTRUE_EXTERNAL_PHONE_ENABLED
-      value: "true"
+      value: "false"
     - name: GOTRUE_SMS_AUTOCONFIRM
-      value: "true"
+      value: "false"
 
     # OAuth 2.1 server (opt-in)
     # - name: GOTRUE_OAUTH_SERVER_ENABLED
