@@ -25,10 +25,12 @@ import (
 	appsv1 "k8s.io/api/apps/v1"
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	apimeta "k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/rand"
+	"k8s.io/utils/ptr"
 
 	supabasev1alpha1 "github.com/supabase-community/supabase-kubernetes/api/v1alpha1"
 	migrationpkg "github.com/supabase-community/supabase-kubernetes/internal/defaults/migration"
@@ -243,6 +245,28 @@ var _ = Describe("Migration Controller", func() {
 				g.Expect(cond.Status).To(Equal(metav1.ConditionFalse))
 				g.Expect(cond.Reason).To(Equal("DatabaseNotReady"))
 			}, defaultTimeout, defaultPolling).Should(Succeed())
+		})
+
+		It("waits without creating a Job while the SingleDatabase is scaled to zero", func() {
+			db := &supabasev1alpha1.SingleDatabase{
+				ObjectMeta: metav1.ObjectMeta{Name: "pg", Namespace: ns},
+				Spec:       supabasev1alpha1.SingleDatabaseSpec{Replicas: ptr.To(int32(0))},
+			}
+			Expect(k8sClient.Create(ctx, db)).To(Succeed())
+			m := newMigration("mig", "pg")
+			Expect(k8sClient.Create(ctx, m)).To(Succeed())
+
+			Eventually(func(g Gomega) {
+				got := &supabasev1alpha1.Migration{}
+				g.Expect(k8sClient.Get(ctx, types.NamespacedName{Name: m.Name, Namespace: ns}, got)).To(Succeed())
+				cond := apimeta.FindStatusCondition(got.Status.Conditions, reconciler.ConditionTypeReady)
+				g.Expect(cond).NotTo(BeNil())
+				g.Expect(cond.Reason).To(Equal("DatabaseNotReady"))
+			}, defaultTimeout, defaultPolling).Should(Succeed())
+			jobKey := types.NamespacedName{Name: migrationpkg.MigrationJobName(m), Namespace: ns}
+			Consistently(func() bool {
+				return apierrors.IsNotFound(k8sClient.Get(ctx, jobKey, &batchv1.Job{}))
+			}, 2*time.Second, defaultPolling).Should(BeTrue())
 		})
 	})
 })
