@@ -90,20 +90,6 @@ kubectl get secrets supabase-postgres-auth supabase-envoy-auth supabase-jwt \
   -o go-template='{{range .items}}{{if eq .metadata.name "supabase-postgres-auth"}}{{printf "%-18s: %s" "Database Password" (.data.password | base64decode)}}{{"\n"}}{{end}}{{if eq .metadata.name "supabase-envoy-auth"}}{{printf "%-18s: %s" "Studio Username" (.data.username | base64decode)}}{{"\n"}}{{printf "%-18s: %s" "Studio Password" (.data.password | base64decode)}}{{"\n"}}{{end}}{{if eq .metadata.name "supabase-jwt"}}{{printf "%-18s: %s" "Publishable Key" (index .data "publishable-key" | base64decode)}}{{"\n"}}{{printf "%-18s: %s" "Secret Key" (index .data "secret-key" | base64decode)}}{{"\n"}}{{end}}{{end}}'
 ```
 
-### Phone sign-up
-
-Phone sign-up and SMS auto-confirmation are disabled by default in the current
-project chart and Auth sample. To enable phone sign-up with SMS verification,
-configure an SMS provider and set `GOTRUE_EXTERNAL_PHONE_ENABLED` to `"true"`;
-leave `GOTRUE_SMS_AUTOCONFIRM` at `"false"`.
-
-For Helm deployments, set these variables in the existing `auth.config` list
-in your values file, preserving your other Auth entries. For a standalone
-Auth resource, use `spec.config`. Before upgrading to a chart with the new
-defaults, check the rendered Auth configuration: deployments that relied
-on the old defaults may have phone sign-up disabled unless they explicitly
-opt in. Phone MFA settings are unchanged.
-
 ### Access Supabase
 
 Once the resources are ready, forward the Envoy gateway to your local machine:
