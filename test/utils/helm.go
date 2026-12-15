@@ -18,9 +18,16 @@ package utils
 
 import "context"
 
+const (
+	operator = "supabase-operator"
+	project  = "supabase-project"
+)
+
 // InstallOperator installs the operator chart and waits for its Deployment.
 func InstallOperator(ctx context.Context, config Config) error {
-	return installChart(ctx, config, "supabase-operator",
+	return helm(ctx, config, "install", operator, "charts/"+operator,
+		"--namespace", OperatorNamespace, "--create-namespace", "--timeout", "5m",
+		"--set", "crd.keep=false",
 		"--set-string", "manager.image.repository="+config.Image,
 		"--set-string", "manager.image.tag="+config.ImageTag,
 		"--set", "manager.image.pullPolicy=Never", "--wait")
@@ -28,13 +35,40 @@ func InstallOperator(ctx context.Context, config Config) error {
 
 // InstallProject installs the project chart with its default components.
 func InstallProject(ctx context.Context, config Config) error {
-	return installChart(ctx, config, "supabase-project")
+	return helm(ctx, config, "install", project, "charts/"+project,
+		"--namespace", ProjectNamespace, "--create-namespace", "--timeout", "5m")
 }
 
-func installChart(ctx context.Context, config Config, release string, extra ...string) error {
-	args := []string{"install", release, "charts/" + release,
-		"--namespace", release, "--create-namespace",
-		"--kubeconfig", config.Kubeconfig, "--kube-context", "kind-" + config.Cluster, "--timeout", "5m"}
-	_, err := run(ctx, config, config.Helm, append(args, extra...)...)
+// UpgradeOperator upgrades the installed chart, including the templated CRDs.
+func UpgradeOperator(ctx context.Context, config Config) error {
+	return helm(ctx, config, "upgrade", operator, "charts/"+operator,
+		"--namespace", OperatorNamespace, "--reset-values", "--timeout", "5m",
+		"--set", "crd.keep=false",
+		"--set-string", "manager.image.repository="+config.Image,
+		"--set-string", "manager.image.tag="+config.ImageTag,
+		"--set", "manager.image.pullPolicy=Never", "--wait")
+}
+
+// UpgradeProject upgrades the existing project with the new chart defaults.
+func UpgradeProject(ctx context.Context, config Config) error {
+	return helm(ctx, config, "upgrade", project, "charts/"+project,
+		"--namespace", ProjectNamespace, "--reset-values", "--timeout", "5m")
+}
+
+// UninstallProject uninstalls the project Helm release.
+func UninstallProject(ctx context.Context, config Config) error {
+	return helm(ctx, config, "uninstall", project, "--namespace", ProjectNamespace,
+		"--ignore-not-found", "--wait", "--timeout", "5m")
+}
+
+// UninstallOperator uninstalls the operator Helm release.
+func UninstallOperator(ctx context.Context, config Config) error {
+	return helm(ctx, config, "uninstall", operator, "--namespace", OperatorNamespace,
+		"--ignore-not-found", "--wait", "--timeout", "5m")
+}
+
+func helm(ctx context.Context, config Config, args ...string) error {
+	args = append(args, "--kubeconfig", config.Kubeconfig, "--kube-context", "kind-"+config.Cluster)
+	_, err := run(ctx, config, config.Helm, args...)
 	return err
 }

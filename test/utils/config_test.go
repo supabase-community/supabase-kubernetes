@@ -1,5 +1,3 @@
-//go:build e2e
-
 /*
 Copyright 2026.
 
@@ -26,38 +24,39 @@ import (
 )
 
 var _ = Describe("Config", func() {
+	const kubeconfig = "/repo/e2e.kubeconfig"
 	keys := []string{"KIND", "HELM", "KUBECTL", "CONTAINER_TOOL", "KIND_CLUSTER", "E2E_IMAGE", "E2E_IMAGE_TAG"}
 	BeforeEach(func() {
-		GinkgoT().Setenv("E2E_KEEP_CLUSTER", "")
 		for _, key := range keys {
 			GinkgoT().Setenv(key, "")
 		}
 	})
 	It("uses defaults for unset or empty variables", func() {
-		Expect(LoadConfig("/tmp/e2e")).To(Equal(Config{
+		Expect(LoadConfig(kubeconfig)).To(Equal(Config{
 			Kind: "kind", Helm: "helm", Kubectl: "kubectl", ContainerTool: "docker",
 			Cluster: "supabase-test-e2e", Image: "supabase-operator", ImageTag: "e2e",
-			RepoRoot: "../..", Kubeconfig: "/tmp/e2e/kubeconfig",
+			RepoRoot: "../..", Kubeconfig: kubeconfig,
 		}))
 	})
 	It("reads executable, cluster and image overrides", func() {
 		for _, key := range keys {
 			GinkgoT().Setenv(key, key)
 		}
-		Expect(LoadConfig("/tmp/e2e")).To(Equal(Config{
+		Expect(LoadConfig(kubeconfig)).To(Equal(Config{
 			Kind: "KIND", Helm: "HELM", Kubectl: "KUBECTL", ContainerTool: "CONTAINER_TOOL",
 			Cluster: "KIND_CLUSTER", Image: "E2E_IMAGE", ImageTag: "E2E_IMAGE_TAG",
-			RepoRoot: "../..", Kubeconfig: "/tmp/e2e/kubeconfig",
+			RepoRoot: "../..", Kubeconfig: kubeconfig,
 		}))
 	})
-	DescribeTable("configures cluster retention", func(value string, keep bool) {
-		GinkgoT().Setenv("E2E_KEEP_CLUSTER", value)
-		Expect(LoadConfig("/tmp/e2e").KeepCluster).To(Equal(keep))
-	},
-		Entry("disabled by default", "", false),
-		Entry("explicitly disabled", "false", false),
-		Entry("enabled for debugging", "true", true),
-	)
+	It("uses the release root and tag without changing the candidate or cluster", func() {
+		candidate := testConfig()
+		previous := candidate.WithRelease("/release", "v1.2.3")
+		expected := testConfig()
+		expected.RepoRoot = "/release"
+		expected.ImageTag = "e2e-v1.2.3"
+		Expect(previous).To(Equal(expected))
+		Expect(candidate).To(Equal(testConfig()))
+	})
 	DescribeTable("formats the image reference", func(image, tag, expected string) {
 		config := Config{Image: image, ImageTag: tag}
 		Expect(config.ImageWithTag()).To(Equal(expected))

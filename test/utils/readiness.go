@@ -27,7 +27,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-type customResource struct {
+// CustomResource contains the fields used to check resource readiness.
+type CustomResource struct {
 	Kind     string            `json:"kind"`
 	Metadata metav1.ObjectMeta `json:"metadata"`
 	Status   struct {
@@ -35,55 +36,52 @@ type customResource struct {
 	} `json:"status"`
 }
 
-// CheckReady checks all Supabase CRs, including ones created by reconciliation.
-func CheckReady(ctx context.Context, config Config) error {
-	resources, err := listCustomResources(ctx, config)
-	if err != nil {
-		return err
-	}
-	return requireReady(resources)
-}
-
-func listCustomResources(ctx context.Context, config Config) ([]customResource, error) {
-	types, err := listCRDs(ctx, config)
-	if err != nil {
-		return nil, err
-	}
-	out, err := kubectl(ctx, config, "get", strings.Join(types, ","), "--namespace", "supabase-project", "-o", "json")
+// ListCustomResources retrieves the supplied resource types from the project namespace.
+func ListCustomResources(ctx context.Context, config Config, crds []string) ([]CustomResource, error) {
+	out, err := kubectl(ctx, config, "get", strings.Join(crds, ","), "--namespace", ProjectNamespace, "-o", "json")
 	if err != nil {
 		return nil, err
 	}
 	var list struct {
-		Items []customResource `json:"items"`
+		Items []CustomResource `json:"items"`
 	}
-	if err = json.Unmarshal([]byte(out), &list); err != nil {
+	if err := json.Unmarshal([]byte(out), &list); err != nil {
 		return nil, fmt.Errorf("decode CR list: %w", err)
 	}
 	return list.Items, nil
 }
 
-func requireReady(resources []customResource) error {
-	pending := []string{}
-	projectFound := false
+// MissingComponents lists expected kinds with no resource named after the project.
+func MissingComponents(resources []CustomResource, expectedKinds []string) []string {
+	present := make(map[string]bool, len(resources))
 	for _, resource := range resources {
-		if resource.Kind == "Project" && resource.Metadata.Name == "supabase-project" {
-			projectFound = true
+		if resource.Metadata.Name == project {
+			present[resource.Kind] = true
 		}
+	}
+	var missing []string
+	for _, kind := range expectedKinds {
+		if !present[kind] {
+			missing = append(missing, kind+"/"+project+" missing")
+		}
+	}
+	sort.Strings(missing)
+	return missing
+}
+
+// PendingResources lists readiness diagnostics for all CRs, including those created by reconciliation.
+func PendingResources(resources []CustomResource) []string {
+	var pending []string
+	for _, resource := range resources {
 		if reason := readinessReason(resource); reason != "" {
 			pending = append(pending, fmt.Sprintf("%s/%s: %s", resource.Kind, resource.Metadata.Name, reason))
 		}
 	}
-	if !projectFound {
-		pending = append(pending, "Project/supabase-project missing")
-	}
-	if len(pending) == 0 {
-		return nil
-	}
 	sort.Strings(pending)
-	return fmt.Errorf("CRs not ready: %s", strings.Join(pending, "; "))
+	return pending
 }
 
-func readinessReason(resource customResource) string {
+func readinessReason(resource CustomResource) string {
 	condition := meta.FindStatusCondition(resource.Status.Conditions, "Ready")
 	if condition == nil {
 		return "Ready condition missing"

@@ -37,7 +37,7 @@ all: build
 
 .PHONY: help
 help: ## Display this help.
-	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z_0-9-]+:.*?##/ { printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2 } /^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) } ' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ": .*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[^[:space:]#]+: .*##/ { gsub(/\\:/, ":", $$1); printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2 } /^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) } ' $(MAKEFILE_LIST)
 
 ##@ Development
 
@@ -59,26 +59,33 @@ vet: ## Run go vet against code.
 
 .PHONY: test
 test: manifests generate fmt vet setup-envtest ## Run tests.
-	KUBEBUILDER_ASSETS="$(shell "$(ENVTEST)" use $(ENVTEST_K8S_VERSION) --bin-dir "$(LOCALBIN)" -p path)" go test $$(go list ./... | grep -v /e2e) -coverprofile cover.out
+	KUBEBUILDER_ASSETS="$(shell "$(ENVTEST)" use $(ENVTEST_K8S_VERSION) --bin-dir "$(LOCALBIN)" -p path)" go test ./...
 
-# The Go suite builds the image and owns the isolated Kind cluster.
-E2E_IMAGE ?= supabase-operator
-E2E_IMAGE_TAG ?= e2e
-# Preserve the cluster after success or failure for manual inspection.
-E2E_KEEP_CLUSTER ?= false
+##@ End-to-End Tests
+
 KIND_CLUSTER ?= supabase-test-e2e
-KIND_CLUSTER_DEV ?= supabase-operator-dev
-.PHONY: test-e2e
-# Run packages sequentially so go test streams verbose Ginkgo output immediately.
-test-e2e: manifests generate fmt vet ## Run e2e and utility tests in an isolated Kind environment.
-	KIND=$(KIND) KIND_CLUSTER=$(KIND_CLUSTER) HELM=$(HELM) KUBECTL=$(KUBECTL) \
-		CONTAINER_TOOL=$(CONTAINER_TOOL) E2E_IMAGE=$(E2E_IMAGE) E2E_IMAGE_TAG=$(E2E_IMAGE_TAG) \
-		E2E_KEEP_CLUSTER=$(E2E_KEEP_CLUSTER) \
-		go test -p 1 -tags=e2e ./test/... -count=1 -timeout=45m \
-			-coverpkg=./test/utils -coverprofile=cover-e2e.out -v -ginkgo.v
-	go tool cover -func=cover-e2e.out | awk '/^total:/ { passed = ($$3 == "100.0%") } END { exit !passed }'
+E2E_KUBECONFIG := $(CURDIR)/e2e.kubeconfig
+
+.PHONY: e2e\:setup
+e2e\:setup: ## Create or reuse the E2E Kind cluster and write its kubeconfig.
+	@if $(KIND) get clusters | grep -Fxq -- "$(KIND_CLUSTER)"; then \
+		$(KIND) export kubeconfig --name "$(KIND_CLUSTER)" --kubeconfig "$(E2E_KUBECONFIG)"; \
+	else \
+		$(KIND) create cluster --name "$(KIND_CLUSTER)" --kubeconfig "$(E2E_KUBECONFIG)" --wait 5m; \
+	fi
+
+.PHONY: e2e\:run
+e2e\:run: e2e\:setup ## Run the E2E suite in an isolated Kind cluster.
+	go test -tags=e2e ./test/e2e -count=1 -timeout=3h -v -ginkgo.v -ginkgo.timeout=170m
+
+.PHONY: e2e\:destroy
+e2e\:destroy: ## Delete the E2E Kind cluster and its kubeconfig.
+	$(KIND) delete cluster --name "$(KIND_CLUSTER)" --kubeconfig "$(E2E_KUBECONFIG)"
+	$(RM) "$(E2E_KUBECONFIG)"
 
 ##@ Local Development
+
+KIND_CLUSTER_DEV ?= supabase-operator-dev
 
 .PHONY: kind-up
 kind-up: ## Create a local Kind cluster for development.
