@@ -1,5 +1,3 @@
-//go:build e2e
-
 /*
 Copyright 2026.
 
@@ -19,60 +17,128 @@ limitations under the License.
 package utils
 
 import (
-	"context"
-	"fmt"
-
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-var _ = Describe("Readiness", func() {
-	cr := func(kind, status string, generation int) string {
-		return fmt.Sprintf(`{
- "kind":%q,
- "metadata":{"name":"supabase-project","generation":2},
- "status":{"conditions":[
- {"type":"Other","status":"True"},
- {"type":"Ready","status":%q,"observedGeneration":%d,"reason":"Reconciling","message":"waiting"}
- ]}}`, kind, status, generation)
-	}
-	DescribeTable("checks the current CR conditions", func(data string, pending string) {
-		calls := 0
-		stubCommands(func(context.Context, string, string, ...string) (string, error) {
-			calls++
-			if calls == 1 {
-				return "projects.core.supabase.io migrations.core.supabase.io", nil
-			}
-			return data, nil
-		})
-		err := CheckReady(context.Background(), testConfig())
-		if pending == "" {
-			Expect(err).NotTo(HaveOccurred())
-		} else {
-			Expect(err).To(MatchError(ContainSubstring(pending)))
+var _ = Describe("ListCustomResources", func() {
+	crds := []string{"projects.core.supabase.io", "migrations.core.supabase.io"}
+	var recorder *commandRecorder
+	BeforeEach(func() {
+		recorder = &commandRecorder{}
+		stubCommands(recorder.run)
+	})
+
+	It("decodes resources and their conditions in a single query", func(ctx SpecContext) {
+		recorder.output = `{"items":[
+			{"kind":"Project","metadata":{"name":"supabase-project","generation":2},
+			"status":{"conditions":[{"type":"Ready","status":"True","observedGeneration":2}]}},
+			{"kind":"Migration","metadata":{"name":"initial"}}
+		]}`
+		resources, err := ListCustomResources(ctx, testConfig(), crds)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(recorder.calls).To(Equal([]string{
+			"/repo: kubectl --kubeconfig /tmp/e2e-config --context kind-supabase-test-e2e --request-timeout=30s " +
+				"get projects.core.supabase.io,migrations.core.supabase.io --namespace supabase-project -o json",
+		}))
+		Expect(resources).To(HaveLen(2))
+		Expect(resources[0].Kind).To(Equal("Project"))
+		Expect(resources[0].Metadata.Name).To(Equal("supabase-project"))
+		Expect(resources[0].Metadata.Generation).To(Equal(int64(2)))
+		Expect(resources[0].Status.Conditions).To(Equal([]metav1.Condition{
+			{Type: "Ready", Status: metav1.ConditionTrue, ObservedGeneration: 2},
+		}))
+		Expect(resources[1].Kind).To(Equal("Migration"))
+	})
+
+	It("accepts an empty resource list", func(ctx SpecContext) {
+		recorder.output = `{"items":[]}`
+		resources, err := ListCustomResources(ctx, testConfig(), crds)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(resources).To(BeEmpty())
+	})
+
+	It("reports invalid JSON", func(ctx SpecContext) {
+		recorder.output = "broken"
+		_, err := ListCustomResources(ctx, testConfig(), crds)
+		Expect(err).To(MatchError(ContainSubstring("decode CR list")))
+	})
+
+	It("propagates kubectl failures", func(ctx SpecContext) {
+		recorder.failAt = 1
+		_, err := ListCustomResources(ctx, testConfig(), crds)
+		Expect(err).To(MatchError(errCommandFailed))
+		Expect(err.Error()).To(ContainSubstring("diagnostic"))
+		Expect(recorder.calls).To(HaveLen(1))
+	})
+})
+
+var _ = Describe("MissingComponents", func() {
+	projectCR := CustomResource{Kind: "Project", Metadata: metav1.ObjectMeta{Name: "supabase-project"}}
+	auth := CustomResource{Kind: "Auth", Metadata: metav1.ObjectMeta{Name: "supabase-project"}}
+	other := CustomResource{Kind: "Auth", Metadata: metav1.ObjectMeta{Name: "other"}}
+	expected := []string{"Project", "Auth"}
+
+	It("accepts all expected components regardless of readiness", func() {
+		Expect(MissingComponents([]CustomResource{projectCR, auth, other}, expected)).To(BeEmpty())
+	})
+
+	It("requires each kind to have the expected project name", func() {
+		Expect(MissingComponents([]CustomResource{projectCR, other}, expected)).To(Equal([]string{
+			"Auth/supabase-project missing",
+		}))
+	})
+
+	It("lists all missing components in sorted order", func() {
+		Expect(MissingComponents(nil, expected)).To(Equal([]string{
+			"Auth/supabase-project missing", "Project/supabase-project missing",
+		}))
+	})
+})
+
+var _ = Describe("PendingResources", func() {
+	resource := func(kind string, status metav1.ConditionStatus, generation int64) CustomResource {
+		cr := CustomResource{Kind: kind, Metadata: metav1.ObjectMeta{Name: "supabase-project", Generation: 2}}
+		cr.Status.Conditions = []metav1.Condition{
+			{Type: "Other", Status: metav1.ConditionTrue},
+			{Type: "Ready", Status: status, ObservedGeneration: generation, Reason: "Reconciling", Message: "waiting"},
 		}
-	},
-		Entry("all ready", `{"items":[`+cr("Project", "True", 2)+`,`+cr("Migration", "True", 2)+`]}`, ""),
-		Entry("false", `{"items":[`+cr("Project", "False", 2)+`]}`, "Ready=False"),
-		Entry("unknown", `{"items":[`+cr("Project", "Unknown", 2)+`]}`, "Ready=Unknown"),
-		Entry("stale", `{"items":[`+cr("Project", "True", 1)+`]}`, "generation=1/2"),
-		Entry("missing condition", `{"items":[{"kind":"Project","metadata":{"name":"supabase-project"}}]}`,
-			"Ready condition missing"),
-		Entry("empty", `{"items":[]}`, "Project/supabase-project missing"),
-		Entry("missing project", `{"items":[`+cr("Migration", "True", 2)+`]}`, "Project/supabase-project missing"),
-		Entry("pending migration", `{"items":[`+cr("Project", "True", 2)+`,`+cr("Migration", "False", 2)+`]}`,
-			"Migration/supabase-project: Ready=False"),
-		Entry("invalid JSON", "broken", "decode CR list"),
+		return cr
+	}
+
+	It("accepts current Ready conditions including reconciled resources", func() {
+		Expect(PendingResources([]CustomResource{
+			resource("Project", metav1.ConditionTrue, 2),
+			resource("Migration", metav1.ConditionTrue, 2),
+		})).To(BeEmpty())
+	})
+
+	It("reports a missing Ready condition", func() {
+		cr := CustomResource{Kind: "Project", Metadata: metav1.ObjectMeta{Name: "supabase-project"}}
+		Expect(PendingResources([]CustomResource{cr})).To(Equal([]string{
+			"Project/supabase-project: Ready condition missing",
+		}))
+	})
+
+	DescribeTable("reports stale or non-true conditions",
+		func(status metav1.ConditionStatus, generation int64, reason string) {
+			cr := resource("Project", status, generation)
+			Expect(PendingResources([]CustomResource{cr})).To(Equal([]string{"Project/supabase-project: " + reason}))
+		},
+		Entry("stale", metav1.ConditionTrue, int64(1), "Ready=True generation=1/2 Reconciling: waiting"),
+		Entry("false", metav1.ConditionFalse, int64(2), "Ready=False generation=2/2 Reconciling: waiting"),
+		Entry("unknown", metav1.ConditionUnknown, int64(2), "Ready=Unknown generation=2/2 Reconciling: waiting"),
 	)
-	DescribeTable("propagates command failures", func(failAt int) {
-		recorder := &commandRecorder{output: "projects.core.supabase.io", failAt: failAt}
-		stubCommands(recorder.run)
-		Expect(CheckReady(context.Background(), testConfig())).To(MatchError(errCommandFailed))
-		Expect(recorder.calls).To(HaveLen(failAt))
-	}, Entry("listing CRDs", 1), Entry("listing CRs", 2))
-	It("rejects missing CRDs", func() {
-		recorder := &commandRecorder{}
-		stubCommands(recorder.run)
-		Expect(CheckReady(context.Background(), testConfig())).To(MatchError("no Supabase CRDs found"))
+
+	It("reports all pending resources including migrations in sorted order", func() {
+		pending := PendingResources([]CustomResource{
+			resource("Project", metav1.ConditionFalse, 2),
+			resource("Migration", metav1.ConditionFalse, 2),
+		})
+		Expect(pending).To(HaveExactElements(
+			HavePrefix("Migration/supabase-project: Ready=False"),
+			HavePrefix("Project/supabase-project: Ready=False"),
+		))
 	})
 })

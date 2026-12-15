@@ -111,15 +111,26 @@ make undeploy
 
 ### Run end-to-end tests
 
-The e2e tests run against an isolated Kind cluster managed by the test suite:
+Run `make e2e:run` to prepare an isolated Kind cluster and run the Ginkgo suite with the `e2e` build tag. The suite requires Kind, Docker, Helm, kubectl, Git and curl. The utility tests in `test/utils` run with `make test`.
 
-```bash
-make test-e2e
-```
+`make e2e:run` depends on `make e2e:setup`, which creates or reuses the cluster and writes `e2e.kubeconfig` at the repository root. To inspect the cluster, run `kubectl --kubeconfig e2e.kubeconfig get nodes`. Run `make e2e:destroy` to delete the cluster and its kubeconfig.
+
+The suite currently has no `It` blocks. Make prepares the cluster, but Ginkgo reports zero specs and skips its hooks until you add tests.
+
+`BeforeSuite` builds the operator images for the current checkout and the latest stable GitHub release, then loads both into the cluster.
+
+Each scenario in `test/e2e` uses an ordered `Describe` with its own installation in `BeforeAll`.
+
+- `postinstall_test.go` installs the current operator and project with chart defaults, overriding the operator image for Kind and setting `crd.keep=false` for cleanup.
+- `upgrade_test.go` installs the stable release, then upgrades the operator and CRDs followed by the existing project using the current charts.
+
+Each `AfterAll` removes the project before the operator, deletes their namespaces and checks that no Supabase CRDs remain. The scenarios run sequentially and can run in either order.
+
+The cluster name defaults to `supabase-test-e2e` and the current image tag defaults to `e2e`. Override them with `KIND_CLUSTER` and `E2E_IMAGE_TAG`. Use the same `KIND_CLUSTER` for setup, testing and cleanup.
 
 ## Before Submitting a Pull Request
 
 - Run `make lint-fix` and `make test`
 - Run `make manifests` and `make generate` if you changed API types or markers
-- Run `make test-e2e` if your change affects reconciliation or deployment behavior
+- Run `make e2e:run` if your change affects reconciliation or deployment behavior
 - Keep the project structure and conventions described in [`AGENTS.md`](./AGENTS.md)
