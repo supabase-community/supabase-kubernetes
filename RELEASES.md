@@ -30,7 +30,8 @@ Open the release PR created by Release Please and check:
 - The proposed version is the one you intend to publish. The Operator and both
   charts share this version.
 - The matching Supabase self-hosted tag exists and the changes are compatible
-  with that upstream release. Check the upstream links in the updated README.
+  with that upstream release. Check the [upstream links](docs/reference/versions.md)
+  and the chart version in the [Quick start](docs/quick-start.md).
 - The changelog accurately describes the changes and any upgrade instructions.
 - The **CI** checks pass. If GitHub asks for approval to run workflows on the
   bot's PR, approve the runs and wait for the results.
@@ -72,7 +73,7 @@ notes on the repository's **Releases** page.
 | Operator chart | `oci://ghcr.io/supabase-community/charts/supabase-operator` |
 | Project chart | `oci://ghcr.io/supabase-community/charts/supabase-project` |
 
-Use `--version X.Y.Z` for either chart. See the [Quick Start](README.md#quick-start)
+Use `--version X.Y.Z` for either chart. See the [Quick start](https://supabase-community.github.io/supabase-kubernetes/quick-start/)
 for installation instructions.
 
 ## 5. Resume a failed publication

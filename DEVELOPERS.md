@@ -1,6 +1,26 @@
 # Developer Guide
 
-This guide is for anyone who wants to build, run, test, or contribute to the **Supabase Kubernetes Operator**. For end-user deployment instructions, see the [README](./README.md).
+This guide is for anyone who wants to build, run, test, or contribute to the **Supabase Kubernetes Operator**. For deployment instructions, see the [Quick start](https://supabase-community.github.io/supabase-kubernetes/quick-start/).
+
+## Documentation
+
+Run these commands from the repository root with Python 3.11 or newer.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install zensical==0.1.6
+zensical serve
+```
+
+Edit pages in `docs/` and navigation in `zensical.toml`. The site includes
+configuration examples directly from `charts/supabase-project/examples/`.
+Run `zensical build --clean --strict` before submitting changes.
+
+The Documentation workflow checks pull requests and publishes pushes to
+`main`. Set **Settings → Pages → Source** to **GitHub Actions**. Keep the
+`gh-pages` branch available so the workflow can include its Helm index at
+the original URL.
 
 ## Following upstream
 

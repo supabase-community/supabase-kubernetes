@@ -34,7 +34,11 @@
         },
         {
           "type": "generic",
-          "path": "README.md"
+          "path": "docs/quick-start.md"
+        },
+        {
+          "type": "generic",
+          "path": "docs/reference/versions.md"
         }
       ]
     }
