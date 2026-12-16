@@ -198,7 +198,7 @@ var _ = Describe("Project Controller", func() {
 				key := client.ObjectKey{Namespace: ns, Name: job.Spec.Template.Spec.Volumes[0].ConfigMap.Name}
 				g.Expect(k8sClient.Get(ctx, key, cm)).To(Succeed())
 				g.Expect(metav1.IsControlledBy(cm, proj)).To(BeTrue())
-				g.Expect(cm.Data).To(HaveLen(6))
+				g.Expect(cm.Data).To(HaveLen(7))
 				for _, name := range []string{"supabase.sql", "realtime.sql", "logs.sql", "pooler.sql"} {
 					g.Expect(cm.Data[name]).NotTo(BeEmpty(), name)
 				}
@@ -206,6 +206,8 @@ var _ = Describe("Project Controller", func() {
 				g.Expect(cm.Data["webhooks.sql"]).To(ContainSubstring("CREATE FUNCTION supabase_functions.http_request()"))
 				g.Expect(cm.Data["webhooks.sql"]).NotTo(ContainSubstring("grant_pg_net_access"))
 				g.Expect(cm.Data["webhooks.sql"]).NotTo(ContainSubstring("issue_pg_net_access"))
+				g.Expect(cm.Data["privileges.sql"]).To(ContainSubstring("ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public"))
+				g.Expect(cm.Data["bootstrap.sql"]).To(ContainSubstring("\\ir privileges.sql"))
 				g.Expect(cm.Data["bootstrap.sql"]).To(ContainSubstring("supabase_operator.bootstrap"))
 				g.Expect(cm.Data["bootstrap.sql"]).To(ContainSubstring("supabase_operator._operator_migrations"))
 				g.Expect(cm.Data["bootstrap.sql"]).NotTo(ContainSubstring("legacy.sql"))

@@ -138,6 +138,10 @@ var _ = Describe("ExternalDatabase Controller", func() {
 				job := &batchv1.Job{}
 				g.Expect(k8sClient.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, job)).To(Succeed())
 				if name == bootstrapName {
+					cm := &corev1.ConfigMap{}
+					g.Expect(k8sClient.Get(ctx, client.ObjectKey{Namespace: ns, Name: bootstrapName}, cm)).To(Succeed())
+					g.Expect(cm.Data["privileges.sql"]).To(ContainSubstring("ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public"))
+					g.Expect(cm.Data["bootstrap.sql"]).To(ContainSubstring("\\ir privileges.sql"))
 					g.Expect(job.Spec.Template.Spec.Containers[0].Env).To(ContainElements(
 						corev1.EnvVar{Name: "PGHOST", Value: db.Spec.Host}, corev1.EnvVar{Name: "PGPORT", Value: "5433"},
 						corev1.EnvVar{Name: "PGDATABASE", Value: db.Spec.DBName}, corev1.EnvVar{Name: "PGUSER", Value: db.Spec.User},
