@@ -17,13 +17,24 @@ Edit pages in `docs/` and navigation in `zensical.toml`. The site includes
 configuration examples directly from `charts/supabase-project/examples/`.
 Run `zensical build --clean --strict` before submitting changes.
 
-The Docs workflow checks pull requests. On pushes to `main`, it commits
-the generated site to `gh-pages` and requests a GitHub Pages build.
+The **Docs** workflow checks pull requests. Each push to `main` updates
+`/latest/`, which can include unreleased changes. The root and unversioned
+links such as `/quick-start/` redirect to the corresponding page in `latest`.
+Use the version selector in the header to read the docs for an installed
+release. Each final Operator tag gets one snapshot, shared by both charts.
+
+Keep editing the single `docs/` tree. CI uses the
+[Zensical fork of mike](https://zensical.org/docs/compatibility/mkdocs/mike/)
+to store the generated versions and `versions.json` on `gh-pages`.
+`zensical serve` previews the current checkout. The version selector needs
+the published versions index.
+
+Both deployments share a queue and request a GitHub Pages build after pushing.
 In **Settings → Pages → Build and deployment**, select **Deploy from a branch**
 and choose `gh-pages` with the `/ (root)` folder.
 
-The workflow removes obsolete pages and preserves the existing Helm
-`index.yaml`, `LICENSE` and any custom domain in `CNAME`.
+Keep the Helm `index.yaml`, `LICENSE`, `.nojekyll` and any custom domain in
+`CNAME` at the root of that branch.
 
 ## Following upstream
 

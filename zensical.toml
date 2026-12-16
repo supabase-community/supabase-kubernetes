@@ -65,6 +65,10 @@ nav = [
   ] },
 ]
 
+[project.extra.version]
+provider = "mike"
+default = "latest"
+
 [project.theme]
 variant = "modern"
 language = "en"

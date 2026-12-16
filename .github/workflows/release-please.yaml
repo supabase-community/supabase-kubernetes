@@ -42,6 +42,8 @@ jobs:
   publish:
     name: Publish artifacts
     needs: release-please
+    outputs:
+      tag: ${{ steps.validate.outputs.tag }}
     if: >-
       always() && !cancelled() &&
       (needs.release-please.outputs.created == 'true' ||
@@ -56,12 +58,14 @@ jobs:
       TAG: ${{ inputs.tag || needs.release-please.outputs.tag }}
     steps:
       - name: Validate release
+        id: validate
         shell: bash
         run: |
           set -euo pipefail
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           gh release view "$TAG" --json tagName,isDraft,isPrerelease |
             jq -e --arg tag "$TAG" '.tagName == $tag and (.isDraft | not) and (.isPrerelease | not)'
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
       - name: Check out code
         uses: actions/checkout@v4
@@ -195,3 +199,14 @@ jobs:
           if [[ "$TAG" == "$latest" ]]; then
             crane tag "$IMAGE:$TAG" latest
           fi
+
+  docs:
+    name: Release documentation
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    permissions:
+      contents: write
+      pages: write
+    uses: ./.github/workflows/zensical-docs.yaml
+    with:
+      tag: ${{ needs.publish.outputs.tag }}

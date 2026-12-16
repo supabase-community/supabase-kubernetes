@@ -61,7 +61,8 @@ release version; you do not need to edit chart versions manually.
 
 Merge the approved release PR. In GitHub, open **Actions → Release** and follow
 the run for that merge. The **Prepare release** job creates the GitHub Release,
-and **Publish artifacts** publishes the image and charts.
+and **Publish artifacts** publishes the image and charts. **Release documentation**
+then builds the site from the same tag, including its chart examples.
 
 Wait for the full run to succeed: a GitHub Release may appear before all uploads
 finish. Check the run summary for the published artifacts, and find the release
@@ -72,9 +73,12 @@ notes on the repository's **Releases** page.
 | Operator image | `ghcr.io/supabase-community/supabase-operator:vX.Y.Z` |
 | Operator chart | `oci://ghcr.io/supabase-community/charts/supabase-operator` |
 | Project chart | `oci://ghcr.io/supabase-community/charts/supabase-project` |
+| Documentation | `https://supabase-community.github.io/supabase-kubernetes/vX.Y.Z/` |
 
-Use `--version X.Y.Z` for either chart. See the [Quick start](https://supabase-community.github.io/supabase-kubernetes/quick-start/)
-for installation instructions.
+Use `--version X.Y.Z` for either chart. After GitHub Pages finishes building,
+select `vX.Y.Z` in the [Quick start](https://supabase-community.github.io/supabase-kubernetes/quick-start/)
+and confirm that `SUPABASE_VERSION` matches. The `latest` entry follows `main`.
+The history starts with the first release that includes the Zensical site.
 
 ## 5. Resume a failed publication
 
@@ -86,7 +90,10 @@ To resume publication separately:
 1. Open **Actions → Release → Run workflow**.
 2. Select the `main` branch.
 3. Enter the existing release tag, including the `v` prefix, such as `v0.8.7`.
-4. Run the workflow and wait for **Publish artifacts** to succeed.
+4. Run the workflow and wait for **Publish artifacts** and **Release documentation** to succeed.
+
+Retrying an existing tag keeps its documentation snapshot and requests another
+Pages build. It leaves `latest` and the other releases unchanged.
 
 Use the tag of the failed release, not a new version. Compatible artifacts that
 were already published are reused. If the workflow reports conflicting content,
