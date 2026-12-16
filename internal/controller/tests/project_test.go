@@ -203,7 +203,9 @@ var _ = Describe("Project Controller", func() {
 					g.Expect(cm.Data[name]).NotTo(BeEmpty(), name)
 				}
 				g.Expect(cm.Data["webhooks.sql"]).To(ContainSubstring("CREATE EXTENSION IF NOT EXISTS pg_net"))
-				g.Expect(cm.Data["webhooks.sql"]).To(ContainSubstring("grant_pg_net_access"))
+				g.Expect(cm.Data["webhooks.sql"]).To(ContainSubstring("CREATE FUNCTION supabase_functions.http_request()"))
+				g.Expect(cm.Data["webhooks.sql"]).NotTo(ContainSubstring("grant_pg_net_access"))
+				g.Expect(cm.Data["webhooks.sql"]).NotTo(ContainSubstring("issue_pg_net_access"))
 				g.Expect(cm.Data["bootstrap.sql"]).To(ContainSubstring("supabase_operator.bootstrap"))
 				g.Expect(cm.Data["bootstrap.sql"]).To(ContainSubstring("supabase_operator._operator_migrations"))
 				g.Expect(cm.Data["bootstrap.sql"]).NotTo(ContainSubstring("legacy.sql"))
