@@ -63,4 +63,9 @@ SELECT to_regclass('supabase_functions.migrations') IS NOT NULL AS has_migration
 \if :install_webhooks
   \ir webhooks.sql
 \endif
+
+-- Apply the API role defaults atomically with bootstrap completion.
+BEGIN;
+\ir privileges.sql
 INSERT INTO supabase_operator.bootstrap DEFAULT VALUES;
+COMMIT;
