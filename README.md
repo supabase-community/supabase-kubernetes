@@ -28,10 +28,9 @@ The Operator exposes the following Kubernetes Custom Resources:
 
 | Resource | Short name | Description |
 |---|---|---|
-| `Project` | `projects` | Shared configuration, credentials, migrations, and database synchronization |
+| `Project` | `projects` | Shared configuration, credentials, database bootstrap and synchronization |
 | `SingleDatabase` | `singledatabases` | Postgres database managed by the Operator |
 | `ExternalDatabase` | `externaldatabases` | Connection reference to an existing compatible Postgres database |
-| `Migration` | `migrations` | Applies SQL scripts to referenced databases. Also used internally by the Operator to manage Supabase upgrade migrations |
 | `Auth` | `auths` | Supabase Auth component |
 | `Rest` | `rests` | PostgREST component |
 | `Meta` | `metas` | Postgres Meta component |

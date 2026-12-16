@@ -46,6 +46,20 @@ spec:
           spec:
             description: Spec defines the desired state of Project.
             properties:
+              bootstrap:
+                description: Bootstrap configures one-time database initialization.
+                properties:
+                  enable:
+                    default: true
+                    description: |-
+                      Enable controls whether the Project initializes the database.
+                      When omitted, bootstrap is enabled.
+                    type: boolean
+                  pod:
+                    description: Pod overlays the Pod template used by the bootstrap
+                      Job.
+                    x-kubernetes-preserve-unknown-fields: true
+                type: object
               databaseRef:
                 description: DatabaseRef references the database resource.
                 properties:
@@ -72,21 +86,6 @@ spec:
                 format: int32
                 minimum: 1
                 type: integer
-              migrations:
-                description: Migrations configures the initial database Migration
-                  managed by the Project.
-                properties:
-                  enable:
-                    default: true
-                    description: |-
-                      Enable controls whether the Project creates its initial Migration.
-                      When omitted, the initial Migration is enabled.
-                    type: boolean
-                  pod:
-                    description: Pod overlays the Pod template used by the initial
-                      Migration.
-                    x-kubernetes-preserve-unknown-fields: true
-                type: object
               postgrest:
                 description: PostgREST configures shared defaults for Rest and Studio.
                 properties:
@@ -120,6 +119,10 @@ spec:
           status:
             description: Status defines the observed state of Project.
             properties:
+              bootstrapTarget:
+                description: BootstrapTarget identifies the database last bootstrapped
+                  by this Project.
+                type: string
               conditions:
                 description: Conditions include Ready and its current reconciliation
                   reason.

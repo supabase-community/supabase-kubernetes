@@ -15,7 +15,7 @@ project:
     schemas: public,graphql_public
     maxRows: 1000
     extraSearchPath: public
-  migrations:
+  bootstrap:
     enable: true
     pod: {}
 
@@ -31,7 +31,7 @@ ingress:
 
 ## Use an existing compatible database instead of provisioning SingleDatabase.
 ## The referenced Secret must already exist in the release namespace.
-## Project migrations and synchronization keep their existing behavior.
+## Project bootstrap and synchronization keep their existing behavior.
 ##
 externalDatabase:
   enable: false

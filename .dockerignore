@@ -12,7 +12,8 @@
 
 # Re-include embedded files
 !internal/assets/logs/*.tmpl
-!internal/assets/migrations/*.sql
+!internal/assets/db/*.sql
+!internal/assets/scripts/bootstrap.sql
 !internal/assets/scripts/*.sh
 !internal/assets/pooler/*.exs
 !internal/assets/envoy/*.tmpl

@@ -1,3 +1,6 @@
+{{- if hasKey .Values.project "migrations" }}
+{{- fail "project.migrations has been removed. Use project.bootstrap instead." }}
+{{- end }}
 apiVersion: core.supabase.io/v1alpha1
 kind: Project
 metadata:

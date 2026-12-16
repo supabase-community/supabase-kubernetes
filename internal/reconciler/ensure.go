@@ -28,8 +28,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
-
-	supabasev1alpha1 "github.com/supabase-community/supabase-kubernetes/api/v1alpha1"
 )
 
 // Result represents the outcome of an EnsureResource call.
@@ -173,13 +171,6 @@ func DeleteJobIfExists(ctx context.Context, c client.Client, name, namespace str
 // DeleteDeploymentIfExists deletes a Deployment by name and namespace if it exists.
 func DeleteDeploymentIfExists(ctx context.Context, c client.Client, name, namespace string) error {
 	return DeleteResourceIfExists(ctx, c, &appsv1.Deployment{
-		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: namespace},
-	})
-}
-
-// DeleteMigrationIfExists deletes a Migration by name and namespace if it exists.
-func DeleteMigrationIfExists(ctx context.Context, c client.Client, name, namespace string) error {
-	return DeleteResourceIfExists(ctx, c, &supabasev1alpha1.Migration{
 		ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: namespace},
 	})
 }

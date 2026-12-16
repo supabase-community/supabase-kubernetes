@@ -41,7 +41,6 @@ import (
 	envoycontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/envoy"
 	externaldatabasecontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/externaldatabase"
 	metacontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/meta"
-	migrationcontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/migration"
 	projectcontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/project"
 	realtimecontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/realtime"
 	restcontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/rest"
@@ -121,14 +120,6 @@ var _ = BeforeSuite(func() {
 	Expect(err).NotTo(HaveOccurred())
 
 	Expect((&externaldatabasecontroller.Reconciler{Client: mgr.GetClient(), Scheme: mgr.GetScheme()}).SetupWithManager(mgr)).To(Succeed())
-
-	err = (&migrationcontroller.Reconciler{
-		Client:          mgr.GetClient(),
-		Scheme:          mgr.GetScheme(),
-		Recorder:        mgr.GetEventRecorder("migration"),
-		RequeueInterval: 100 * time.Millisecond,
-	}).SetupWithManager(mgr)
-	Expect(err).NotTo(HaveOccurred())
 
 	Expect((&analyticscontroller.Reconciler{Client: mgr.GetClient(), Scheme: mgr.GetScheme()}).SetupWithManager(mgr)).To(Succeed())
 	Expect((&vectorcontroller.Reconciler{Client: mgr.GetClient(), Scheme: mgr.GetScheme()}).SetupWithManager(mgr)).To(Succeed())
