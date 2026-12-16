@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   build:
+    name: Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -31,6 +32,7 @@ jobs:
           path: site
 
   deploy:
+    name: Deploy
     if: github.event_name == 'push'
     needs: build
     runs-on: ubuntu-latest
