@@ -1,0 +1,137 @@
+[project]
+site_name = "Supabase Kubernetes"
+site_url = "https://supabase-community.github.io/supabase-kubernetes/"
+site_description = "Install, configure and operate self-hosted Supabase on Kubernetes with Helm and the Supabase Kubernetes Operator."
+repo_url = "https://github.com/supabase-community/supabase-kubernetes"
+repo_name = "supabase-community/supabase-kubernetes"
+edit_uri = "edit/main/docs/"
+extra_css = ["assets/styles.css"]
+
+nav = [
+  { "Get started" = [
+    { "Overview" = "index.md" },
+    { "How it works" = "architecture.md" },
+    { "Quick start" = "quick-start.md" },
+  ] },
+  { "Configure" = [
+    { "Access your project" = "configure/access.md" },
+    { "Helm configuration" = "configure/helm.md" },
+    { "Networking" = [
+      { "Ingress and HTTPS" = "configure/ingress.md" },
+      { "Public URL and redirects" = "configure/urls.md" },
+    ] },
+    { "Database" = [
+      { "Managed Postgres" = "configure/postgres.md" },
+      { "External Postgres" = "configure/external-database.md" },
+      { "Connection pooling" = "configure/supavisor.md" },
+    ] },
+    { "Authentication" = [
+      { "Email and SMTP" = "configure/email.md" },
+      { "Social login" = "configure/oauth.md" },
+    ] },
+    { "Data API and Realtime" = "configure/data-api.md" },
+    { "Storage" = [
+      { "Persistent volumes" = "configure/volumes.md" },
+      { "S3-compatible storage" = "configure/s3.md" },
+    ] },
+    { "Edge Functions" = [
+      { "Deploy functions" = "configure/functions.md" },
+      { "Git synchronization and cache" = "configure/functions-git.md" },
+    ] },
+    { "Analytics and logs" = "configure/analytics.md" },
+    { "Workload customization" = "configure/workloads.md" },
+  ] },
+  { "Operate" = [
+    { "Production checklist" = "operate/production.md" },
+    { "Monitoring and health checks" = "operate/monitoring.md" },
+    { "Scaling and resources" = "operate/scaling.md" },
+    { "Backups and recovery" = "operate/backups.md" },
+    { "Credential rotation" = "operate/rotation.md" },
+    { "Upgrading" = "operate/upgrading.md" },
+    { "Uninstalling" = "operate/uninstalling.md" },
+    { "Troubleshooting" = "operate/troubleshooting.md" },
+  ] },
+  { "Reference" = [
+    { "Operator Helm chart" = "reference/operator.md" },
+    { "Project Helm chart" = "reference/project.md" },
+    { "Custom resources" = "reference/resources.md" },
+    { "Secrets and credentials" = "reference/secrets.md" },
+    { "Services and ports" = "reference/services.md" },
+    { "Versions and upstream" = "reference/versions.md" },
+  ] },
+  { "Community" = [
+    { "Getting help" = "community/help.md" },
+    { "Contributing" = "community/contributing.md" },
+  ] },
+]
+
+[project.extra.version]
+provider = "mike"
+default = "latest"
+
+[project.theme]
+variant = "modern"
+language = "en"
+features = [
+  "content.action.edit",
+  "content.code.annotate",
+  "content.code.copy",
+  "content.code.select",
+  "content.tooltips",
+  "navigation.footer",
+  "navigation.instant",
+  "navigation.instant.prefetch",
+  "navigation.instant.progress",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.tabs",
+  "navigation.tabs.sticky",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+
+[project.theme.icon]
+logo = "simple/kubernetes"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.markdown_extensions]
+abbr = {}
+admonition = {}
+attr_list = {}
+def_list = {}
+md_in_html = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.emoji.emoji_generator = "zensical.extensions.emoji.to_svg"
+pymdownx.emoji.emoji_index = "zensical.extensions.emoji.twemoji"
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.line_spans = "__span"
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.snippets.base_path = ["charts/supabase-project/examples", "docs/includes"]
+pymdownx.snippets.check_paths = true
+pymdownx.snippets.auto_append = ["abbreviations.txt"]
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true
+pymdownx.tabbed.combine_header_slug = true
+pymdownx.tasklist.custom_checkbox = true

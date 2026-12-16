@@ -2,7 +2,7 @@
 
 > This chart is deprecated. Use the **Supabase Kubernetes Operator** for new deployments and plan to migrate existing installations.
 >
-> Start with the [main README and Operator Quick Start](https://github.com/supabase-community/supabase-kubernetes#quick-start).
+> Start with the [Operator Quick Start](https://supabase-community.github.io/supabase-kubernetes/quick-start/).
 
 ## Maintenance policy
 
@@ -39,6 +39,6 @@ Installing `supabase-operator` and `supabase-project` does **not** automatically
 3. Plan how to transfer data and map configuration, credentials, JWT signing keys, API keys, and volumes. Newly generated Operator credentials are not replacements for existing client credentials without a planned transition.
 4. Deploy and validate the Operator-managed project in isolation before switching application traffic and public URLs. Check authentication, database access, Storage, Realtime, and functions used by your applications.
 
-Follow the [Operator Quick Start](https://github.com/supabase-community/supabase-kubernetes#quick-start) for installation. It provisions a project; it is not an in-place migration procedure. Review the [upstream self-hosted changelog](https://github.com/supabase/supabase/blob/master/docker/CHANGELOG.md) and Operator release notes when changing component versions, particularly for database migrations that cannot be rolled back.
+Follow the [Operator Quick Start](https://supabase-community.github.io/supabase-kubernetes/quick-start/) for installation. It provisions a project; it is not an in-place migration procedure. Review the [upstream self-hosted changelog](https://github.com/supabase/supabase/blob/master/docker/CHANGELOG.md) and Operator release notes when changing component versions, particularly for database migrations that cannot be rolled back.
 
 For help with this Kubernetes migration, open an issue in [this repository](https://github.com/supabase-community/supabase-kubernetes/issues).

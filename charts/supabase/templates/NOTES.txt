@@ -9,7 +9,7 @@ Migration considerations:
 https://github.com/supabase-community/supabase-kubernetes/blob/main/charts/supabase/README.md
 
 Operator installation:
-https://github.com/supabase-community/supabase-kubernetes#quick-start
+https://supabase-community.github.io/supabase-kubernetes/quick-start/
 {{ if .Values.ingress.enabled }}
 Visit the Studio dashboard at http://{{ (index .Values.ingress.hosts 0).host }}
 {{- end }}
