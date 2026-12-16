@@ -1,0 +1,40 @@
+[data-md-color-scheme="default"] {
+  --md-accent-fg-color: #087a50;
+  --md-typeset-a-color: #087a50;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-accent-fg-color: #3ecf8e;
+  --md-typeset-a-color: #3ecf8e;
+}
+
+.md-typeset .project-banner {
+  width: 100%;
+  aspect-ratio: 5 / 1;
+  object-fit: cover;
+  border-radius: 0.65rem;
+}
+
+@media (max-width: 36rem) {
+  .md-typeset .project-banner {
+    aspect-ratio: 2 / 1;
+  }
+}
+
+.md-typeset .start-here ul {
+  list-style: none;
+  margin-left: 0;
+}
+
+.md-typeset .start-here li {
+  position: relative;
+  margin-left: 0;
+  padding: 0.4rem 0 0.4rem 1.8rem;
+}
+
+.md-typeset .start-here .twemoji {
+  position: absolute;
+  left: 0;
+  top: 0.5rem;
+  color: var(--md-typeset-a-color);
+}
