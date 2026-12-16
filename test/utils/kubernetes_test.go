@@ -27,7 +27,7 @@ var _ = Describe("Kubernetes", func() {
 	const flags = "/repo: kubectl --kubeconfig /tmp/e2e-config" +
 		" --context kind-supabase-test-e2e --request-timeout=30s "
 	const manager = "deployment/supabase-operator-controller-manager --namespace supabase-operator"
-	crds := []string{"projects.core.supabase.io", "migrations.core.supabase.io"}
+	crds := []string{"projects.core.supabase.io", "auths.core.supabase.io"}
 	var recorder *commandRecorder
 	BeforeEach(func() {
 		recorder = &commandRecorder{}
@@ -53,7 +53,7 @@ var _ = Describe("Kubernetes", func() {
 			flags + `get crds -o jsonpath={range .items[?(@.spec.group=="core.supabase.io")]}{.metadata.name}{"\n"}{end}`,
 		}))
 	},
-		Entry("installed", "projects.core.supabase.io\nmigrations.core.supabase.io\n", crds),
+		Entry("installed", "projects.core.supabase.io\nauths.core.supabase.io\n", crds),
 		Entry("none installed", "", []string{}),
 	)
 
@@ -61,7 +61,7 @@ var _ = Describe("Kubernetes", func() {
 		Expect(WaitForCRDs(ctx, testConfig(), crds)).To(Succeed())
 		Expect(recorder.calls).To(Equal([]string{
 			flags + "wait --for=condition=Established --timeout=2m" +
-				" crd/projects.core.supabase.io crd/migrations.core.supabase.io",
+				" crd/projects.core.supabase.io crd/auths.core.supabase.io",
 		}))
 	})
 

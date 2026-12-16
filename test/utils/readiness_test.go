@@ -23,7 +23,7 @@ import (
 )
 
 var _ = Describe("ListCustomResources", func() {
-	crds := []string{"projects.core.supabase.io", "migrations.core.supabase.io"}
+	crds := []string{"projects.core.supabase.io", "auths.core.supabase.io"}
 	var recorder *commandRecorder
 	BeforeEach(func() {
 		recorder = &commandRecorder{}
@@ -34,13 +34,13 @@ var _ = Describe("ListCustomResources", func() {
 		recorder.output = `{"items":[
 			{"kind":"Project","metadata":{"name":"supabase-project","generation":2},
 			"status":{"conditions":[{"type":"Ready","status":"True","observedGeneration":2}]}},
-			{"kind":"Migration","metadata":{"name":"initial"}}
+			{"kind":"Auth","metadata":{"name":"supabase-project"}}
 		]}`
 		resources, err := ListCustomResources(ctx, testConfig(), crds)
 		Expect(err).NotTo(HaveOccurred())
 		Expect(recorder.calls).To(Equal([]string{
 			"/repo: kubectl --kubeconfig /tmp/e2e-config --context kind-supabase-test-e2e --request-timeout=30s " +
-				"get projects.core.supabase.io,migrations.core.supabase.io --namespace supabase-project -o json",
+				"get projects.core.supabase.io,auths.core.supabase.io --namespace supabase-project -o json",
 		}))
 		Expect(resources).To(HaveLen(2))
 		Expect(resources[0].Kind).To(Equal("Project"))
@@ -49,7 +49,7 @@ var _ = Describe("ListCustomResources", func() {
 		Expect(resources[0].Status.Conditions).To(Equal([]metav1.Condition{
 			{Type: "Ready", Status: metav1.ConditionTrue, ObservedGeneration: 2},
 		}))
-		Expect(resources[1].Kind).To(Equal("Migration"))
+		Expect(resources[1].Kind).To(Equal("Auth"))
 	})
 
 	It("accepts an empty resource list", func(ctx SpecContext) {
@@ -107,10 +107,10 @@ var _ = Describe("PendingResources", func() {
 		return cr
 	}
 
-	It("accepts current Ready conditions including reconciled resources", func() {
+	It("accepts current Ready conditions across resource kinds", func() {
 		Expect(PendingResources([]CustomResource{
 			resource("Project", metav1.ConditionTrue, 2),
-			resource("Migration", metav1.ConditionTrue, 2),
+			resource("Auth", metav1.ConditionTrue, 2),
 		})).To(BeEmpty())
 	})
 
@@ -131,13 +131,13 @@ var _ = Describe("PendingResources", func() {
 		Entry("unknown", metav1.ConditionUnknown, int64(2), "Ready=Unknown generation=2/2 Reconciling: waiting"),
 	)
 
-	It("reports all pending resources including migrations in sorted order", func() {
+	It("reports all pending resources in sorted order", func() {
 		pending := PendingResources([]CustomResource{
 			resource("Project", metav1.ConditionFalse, 2),
-			resource("Migration", metav1.ConditionFalse, 2),
+			resource("Auth", metav1.ConditionFalse, 2),
 		})
 		Expect(pending).To(HaveExactElements(
-			HavePrefix("Migration/supabase-project: Ready=False"),
+			HavePrefix("Auth/supabase-project: Ready=False"),
 			HavePrefix("Project/supabase-project: Ready=False"),
 		))
 	})
