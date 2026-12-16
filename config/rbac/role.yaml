@@ -71,7 +71,6 @@ rules:
   - edgeruntimes
   - envoys
   - metas
-  - migrations
   - projects
   - realtimes
   - rests
@@ -96,7 +95,6 @@ rules:
   - edgeruntimes/finalizers
   - envoys/finalizers
   - metas/finalizers
-  - migrations/finalizers
   - projects/finalizers
   - realtimes/finalizers
   - rests/finalizers
@@ -116,7 +114,6 @@ rules:
   - envoys/status
   - externaldatabases/status
   - metas/status
-  - migrations/status
   - projects/status
   - realtimes/status
   - rests/status

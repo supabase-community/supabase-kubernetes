@@ -16,28 +16,16 @@ limitations under the License.
 
 package assets
 
-import _ "embed"
+import "embed"
 
 //go:embed logs/vector.yml.tmpl
 var VectorTemplate string
 
-//go:embed migrations/supabase.sql
-var SupabaseMigration string
+//go:embed db/*.sql
+var DatabaseSQL embed.FS
 
-//go:embed migrations/realtime.sql
-var RealtimeMigration string
-
-//go:embed migrations/logs.sql
-var LogsMigration string
-
-//go:embed migrations/pooler.sql
-var PoolerMigration string
-
-//go:embed migrations/webhooks.sql
-var WebhooksMigration string
-
-//go:embed scripts/migration-apply.sh
-var MigrationApplyScript string
+//go:embed scripts/bootstrap.sql
+var BootstrapScript string
 
 //go:embed scripts/singledatabase-password-sync.sh
 var SingleDatabasePasswordSyncScript string

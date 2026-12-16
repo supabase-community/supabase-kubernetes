@@ -9,7 +9,6 @@ labels:
 
 resources:
   - singledatabase.yaml
-  - migration.yaml
   - project.yaml
   - auth.yaml
   - rest.yaml

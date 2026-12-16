@@ -1,6 +1,6 @@
 # The database must already provide the roles, extensions and credentials
 # expected by SingleDatabase. Create external-postgres separately in the
-# release namespace. Project migrations remain enabled by default.
+# release namespace. Project bootstrap remains enabled by default.
 externalDatabase:
   enable: true
   host: postgres.example.com

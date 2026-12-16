@@ -153,28 +153,8 @@ var _ = Describe("Project Controller", func() {
 		}
 	}
 
-	newMigration := func(name, dbName string) *supabasev1alpha1.Migration {
-		return &supabasev1alpha1.Migration{
-			ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: ns},
-			Spec: supabasev1alpha1.MigrationSpec{
-				DatabaseRef: supabasev1alpha1.DatabaseRef{Kind: "SingleDatabase", Name: dbName},
-				Migrations: []supabasev1alpha1.MigrationEntry{
-					{Name: "01-init", SQL: "CREATE TABLE project_migration_test (id integer);"},
-				},
-			},
-		}
-	}
-
-	waitForMigrationPending := func(name string) {
-		Eventually(func(g Gomega) {
-			migration := &supabasev1alpha1.Migration{}
-			g.Expect(k8sClient.Get(ctx, types.NamespacedName{Name: name, Namespace: ns}, migration)).To(Succeed())
-			g.Expect(apimeta.IsStatusConditionTrue(migration.Status.Conditions, reconciler.ConditionTypeReady)).To(BeFalse())
-		}, defaultTimeout, defaultPolling).Should(Succeed())
-	}
-
-	markProjectMigrationSucceeded := func(proj *supabasev1alpha1.Project) {
-		markJobSucceeded(project.ProjectMigration1Name(project.NewContext(proj)) + "-job")
+	markBootstrapSucceeded := func(proj *supabasev1alpha1.Project) {
+		markJobSucceeded(project.BootstrapJobName(proj))
 	}
 
 	// ---- Phase 1: gating ----
@@ -198,34 +178,40 @@ var _ = Describe("Project Controller", func() {
 	// ---- Phase 2: shared resources on the happy path ----
 
 	Context("when the database is ready", func() {
-		It("creates the initial Migration with the configured Pod overlay", func() {
+		It("creates the bootstrap Job with the configured Pod overlay", func() {
 			driveSingleDatabaseReady("pg")
 			proj := newProject("demo", "pg")
-			proj.Spec.Migrations = &supabasev1alpha1.ProjectMigrationsSpec{
+			proj.Spec.Bootstrap = &supabasev1alpha1.ProjectBootstrapSpec{
 				Pod: &corev1.PodTemplateSpec{
-					Spec: corev1.PodSpec{NodeSelector: map[string]string{"workload": "migration"}},
+					Spec: corev1.PodSpec{NodeSelector: map[string]string{"workload": "bootstrap"}},
 				},
 			}
 			Expect(k8sClient.Create(ctx, proj)).To(Succeed())
 
-			migrationKey := types.NamespacedName{Name: project.ProjectMigration1Name(project.NewContext(proj)), Namespace: ns}
+			key := client.ObjectKey{Name: project.BootstrapJobName(proj), Namespace: ns}
 			Eventually(func(g Gomega) {
-				migration := &supabasev1alpha1.Migration{}
-				g.Expect(k8sClient.Get(ctx, migrationKey, migration)).To(Succeed())
-				g.Expect(migration.Spec.Migrations).To(HaveLen(5))
-				g.Expect(migration.Spec.Pod).NotTo(BeNil())
-				g.Expect(migration.Spec.Pod.Spec.NodeSelector).To(HaveKeyWithValue("workload", "migration"))
-				g.Expect(migration.OwnerReferences).To(HaveLen(1))
-				g.Expect(migration.OwnerReferences[0].Kind).To(Equal("Project"))
+				job := &batchv1.Job{}
+				g.Expect(k8sClient.Get(ctx, key, job)).To(Succeed())
+				g.Expect(job.Spec.Template.Spec.NodeSelector).To(HaveKeyWithValue("workload", "bootstrap"))
+				g.Expect(metav1.IsControlledBy(job, proj)).To(BeTrue())
+				cm := &corev1.ConfigMap{}
+				key := client.ObjectKey{Namespace: ns, Name: job.Spec.Template.Spec.Volumes[0].ConfigMap.Name}
+				g.Expect(k8sClient.Get(ctx, key, cm)).To(Succeed())
+				g.Expect(metav1.IsControlledBy(cm, proj)).To(BeTrue())
+				g.Expect(cm.Data).To(HaveLen(6))
+				for _, name := range []string{"supabase.sql", "realtime.sql", "logs.sql", "pooler.sql"} {
+					g.Expect(cm.Data[name]).NotTo(BeEmpty(), name)
+				}
+				g.Expect(cm.Data["webhooks.sql"]).To(ContainSubstring("CREATE EXTENSION IF NOT EXISTS pg_net"))
+				g.Expect(cm.Data["webhooks.sql"]).To(ContainSubstring("grant_pg_net_access"))
+				g.Expect(cm.Data["bootstrap.sql"]).To(ContainSubstring("supabase_operator.bootstrap"))
+				g.Expect(cm.Data["bootstrap.sql"]).To(ContainSubstring("supabase_operator._operator_migrations"))
+				g.Expect(cm.Data["bootstrap.sql"]).NotTo(ContainSubstring("legacy.sql"))
 			}, defaultTimeout, defaultPolling).Should(Succeed())
 		})
 
-		It("waits for matching Migrations before creating Project resources", func() {
+		It("waits for bootstrap before creating Project resources", func() {
 			driveSingleDatabaseReady("pg")
-			migration := newMigration("bootstrap", "pg")
-			Expect(k8sClient.Create(ctx, migration)).To(Succeed())
-			waitForMigrationPending(migration.Name)
-
 			proj := newProject("demo", "pg")
 			Expect(k8sClient.Create(ctx, proj)).To(Succeed())
 
@@ -235,25 +221,24 @@ var _ = Describe("Project Controller", func() {
 				cond := apimeta.FindStatusCondition(got.Status.Conditions, reconciler.ConditionTypeReady)
 				g.Expect(cond).NotTo(BeNil())
 				g.Expect(cond.Status).To(Equal(metav1.ConditionFalse))
-				g.Expect(cond.Reason).To(Equal("MigrationsNotReady"))
+				g.Expect(cond.Reason).To(Equal("BootstrapInProgress"))
 			}, defaultTimeout, defaultPolling).Should(Succeed())
 
 			Consistently(func() error {
 				return k8sClient.Get(ctx, types.NamespacedName{Name: project.JWTSecretName(project.NewContext(proj)), Namespace: ns}, &corev1.Secret{})
 			}, 2*time.Second, defaultPolling).ShouldNot(Succeed())
 
-			markJobSucceeded(migration.Name + "-job")
-			markProjectMigrationSucceeded(proj)
+			markBootstrapSucceeded(proj)
 			Eventually(func() error {
 				return k8sClient.Get(ctx, types.NamespacedName{Name: project.JWTSecretName(project.NewContext(proj)), Namespace: ns}, &corev1.Secret{})
 			}, defaultTimeout, defaultPolling).Should(Succeed())
 		})
 
-		It("creates the JWT and Keys Secrets after the initial Migration succeeds", func() {
+		It("creates the JWT and Keys Secrets after the bootstrap Job succeeds", func() {
 			driveSingleDatabaseReady("pg")
 			proj := newProject("demo", "pg")
 			Expect(k8sClient.Create(ctx, proj)).To(Succeed())
-			markProjectMigrationSucceeded(proj)
+			markBootstrapSucceeded(proj)
 
 			jwtKey := types.NamespacedName{Name: project.JWTSecretName(project.NewContext(proj)), Namespace: ns}
 			keysKey := types.NamespacedName{Name: project.KeysSecretName(project.NewContext(proj)), Namespace: ns}
@@ -277,7 +262,7 @@ var _ = Describe("Project Controller", func() {
 			driveSingleDatabaseReady("pg")
 			proj := newProject("demo", "pg")
 			Expect(k8sClient.Create(ctx, proj)).To(Succeed())
-			markProjectMigrationSucceeded(proj)
+			markBootstrapSucceeded(proj)
 
 			markJobSucceeded(project.SyncJWTJobName(project.NewContext(proj)))
 			Eventually(func(g Gomega) {
@@ -303,56 +288,58 @@ var _ = Describe("Project Controller", func() {
 			}, defaultTimeout, defaultPolling).Should(Succeed())
 		})
 
-		It("returns to NotReady when a matching Migration is created", func() {
+		It("skips bootstrap when disabled and still synchronizes JWT and passwords", func() {
 			driveSingleDatabaseReady("pg")
 			proj := newProject("demo", "pg")
+			proj.Spec.Bootstrap = &supabasev1alpha1.ProjectBootstrapSpec{Enable: ptr.To(false)}
 			Expect(k8sClient.Create(ctx, proj)).To(Succeed())
-			markProjectMigrationSucceeded(proj)
 			markJobSucceeded(project.SyncJWTJobName(project.NewContext(proj)))
 			markJobSucceeded(project.SyncPasswordJobName(project.NewContext(proj)))
-
-			Eventually(func(g Gomega) {
-				got := &supabasev1alpha1.Project{}
-				g.Expect(k8sClient.Get(ctx, types.NamespacedName{Name: proj.Name, Namespace: ns}, got)).To(Succeed())
-				g.Expect(apimeta.IsStatusConditionTrue(got.Status.Conditions, reconciler.ConditionTypeReady)).To(BeTrue())
-			}, defaultTimeout, defaultPolling).Should(Succeed())
-
-			migration := newMigration("late", "pg")
-			Expect(k8sClient.Create(ctx, migration)).To(Succeed())
-			waitForMigrationPending(migration.Name)
-
-			Eventually(func(g Gomega) {
-				got := &supabasev1alpha1.Project{}
-				g.Expect(k8sClient.Get(ctx, types.NamespacedName{Name: proj.Name, Namespace: ns}, got)).To(Succeed())
-				cond := apimeta.FindStatusCondition(got.Status.Conditions, reconciler.ConditionTypeReady)
-				g.Expect(cond).NotTo(BeNil())
-				g.Expect(cond.Reason).To(Equal("MigrationsNotReady"))
-			}, defaultTimeout, defaultPolling).Should(Succeed())
+			key := client.ObjectKey{Name: project.BootstrapJobName(proj), Namespace: ns}
+			Expect(apierrors.IsNotFound(k8sClient.Get(ctx, key, &batchv1.Job{}))).To(BeTrue())
 		})
 
-		It("does not create the initial Migration when disabled but still waits for external Migrations", func() {
+		It("keeps a failed bootstrap for diagnosis and retries after deletion", func() {
 			driveSingleDatabaseReady("pg")
-			externalMigration := newMigration("external", "pg")
-			Expect(k8sClient.Create(ctx, externalMigration)).To(Succeed())
-			waitForMigrationPending(externalMigration.Name)
-
-			disabled := false
 			proj := newProject("demo", "pg")
-			proj.Spec.Migrations = &supabasev1alpha1.ProjectMigrationsSpec{Enable: &disabled}
 			Expect(k8sClient.Create(ctx, proj)).To(Succeed())
-
-			initialMigrationKey := types.NamespacedName{Name: project.ProjectMigration1Name(project.NewContext(proj)), Namespace: ns}
-			Consistently(func() error {
-				return k8sClient.Get(ctx, initialMigrationKey, &supabasev1alpha1.Migration{})
-			}, 2*time.Second, defaultPolling).ShouldNot(Succeed())
-
+			job := &batchv1.Job{}
+			key := client.ObjectKey{Name: project.BootstrapJobName(proj), Namespace: ns}
+			Eventually(func(g Gomega) {
+				g.Expect(k8sClient.Get(ctx, key, job)).To(Succeed())
+				job.Status.StartTime = ptr.To(metav1.Now())
+				job.Status.Conditions = []batchv1.JobCondition{
+					{Type: batchv1.JobFailureTarget, Status: corev1.ConditionTrue},
+					{Type: batchv1.JobFailed, Status: corev1.ConditionTrue},
+				}
+				g.Expect(k8sClient.Status().Update(ctx, job)).To(Succeed())
+			}, defaultTimeout, defaultPolling).Should(Succeed())
 			Eventually(func(g Gomega) {
 				got := &supabasev1alpha1.Project{}
-				g.Expect(k8sClient.Get(ctx, types.NamespacedName{Name: proj.Name, Namespace: ns}, got)).To(Succeed())
-				condition := apimeta.FindStatusCondition(got.Status.Conditions, reconciler.ConditionTypeReady)
+				g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(proj), got)).To(Succeed())
+				g.Expect(got.Status.BootstrapTarget).To(BeEmpty())
+				condition := apimeta.FindStatusCondition(got.Status.Conditions, "Ready")
 				g.Expect(condition).NotTo(BeNil())
-				g.Expect(condition.Reason).To(Equal("MigrationsNotReady"))
+				g.Expect(condition.Reason).To(Equal("BootstrapFailed"))
 			}, defaultTimeout, defaultPolling).Should(Succeed())
+			// Envtest has no garbage collector to finalize orphan propagation.
+			background := client.PropagationPolicy(metav1.DeletePropagationBackground)
+			Expect(k8sClient.Delete(ctx, job, background)).To(Succeed())
+			Eventually(func(g Gomega) {
+				retry := &batchv1.Job{}
+				g.Expect(k8sClient.Get(ctx, key, retry)).To(Succeed())
+				g.Expect(retry.UID).NotTo(Equal(job.UID))
+			}, defaultTimeout, defaultPolling).Should(Succeed())
+			markBootstrapSucceeded(proj)
+			Eventually(func(g Gomega) {
+				got := &supabasev1alpha1.Project{}
+				g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(proj), got)).To(Succeed())
+				g.Expect(got.Status.BootstrapTarget).NotTo(BeEmpty())
+			}, defaultTimeout, defaultPolling).Should(Succeed())
+			Expect(k8sClient.Delete(ctx, &batchv1.Job{ObjectMeta: metav1.ObjectMeta{Name: key.Name, Namespace: ns}}, background)).To(Succeed())
+			Consistently(func() bool {
+				return apierrors.IsNotFound(k8sClient.Get(ctx, key, &batchv1.Job{}))
+			}, time.Second, defaultPolling).Should(BeTrue())
 		})
 	})
 
@@ -383,7 +370,7 @@ var _ = Describe("Project Controller", func() {
 			driveSingleDatabaseReady("pg")
 			proj := newProject("shared", "pg")
 			Expect(k8sClient.Create(ctx, proj)).To(Succeed())
-			markProjectMigrationSucceeded(proj)
+			markBootstrapSucceeded(proj)
 			markJobSucceeded(project.SyncJWTJobName(project.NewContext(proj)))
 			markJobSucceeded(project.SyncPasswordJobName(project.NewContext(proj)))
 			metadata := metav1.ObjectMeta{Name: "shared", Namespace: ns}
@@ -432,7 +419,7 @@ var _ = Describe("Project Controller", func() {
 			rest := &supabasev1alpha1.Rest{ObjectMeta: metav1.ObjectMeta{Name: "custom-api", Namespace: ns}, Spec: supabasev1alpha1.RestSpec{ProjectRef: corev1.LocalObjectReference{Name: proj.Name}}}
 			Expect(k8sClient.Create(ctx, rest)).To(Succeed())
 			Expect(k8sClient.Create(ctx, proj)).To(Succeed())
-			markProjectMigrationSucceeded(proj)
+			markBootstrapSucceeded(proj)
 
 			markJobSucceeded(project.SyncJWTJobName(project.NewContext(proj)))
 			markJobSucceeded(project.SyncPasswordJobName(project.NewContext(proj)))

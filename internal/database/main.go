@@ -37,13 +37,19 @@ func ResolveRef(
 	ref supabasev1alpha1.DatabaseRef,
 	namespace string,
 ) (*supabasev1alpha1.ResolvedDatabase, bool, error) {
+	db, _, ready, err := ResolveRefWithUID(ctx, c, ref, namespace)
+	return db, ready, err
+}
+
+// ResolveRefWithUID also returns the database resource identity from the same read.
+func ResolveRefWithUID(ctx context.Context, c client.Client, ref supabasev1alpha1.DatabaseRef, namespace string) (*supabasev1alpha1.ResolvedDatabase, types.UID, bool, error) {
 	switch ref.Kind {
 	case "ExternalDatabase":
 		return resolveExternalDatabase(ctx, c, ref, namespace)
 	case "SingleDatabase":
 		return resolveSingleDatabase(ctx, c, ref, namespace)
 	default:
-		return nil, false, fmt.Errorf("unsupported database kind %q", ref.Kind)
+		return nil, "", false, fmt.Errorf("unsupported database kind %q", ref.Kind)
 	}
 }
 
@@ -52,36 +58,36 @@ func resolveSingleDatabase(
 	c client.Client,
 	ref supabasev1alpha1.DatabaseRef,
 	namespace string,
-) (*supabasev1alpha1.ResolvedDatabase, bool, error) {
+) (*supabasev1alpha1.ResolvedDatabase, types.UID, bool, error) {
 	singleDB := &supabasev1alpha1.SingleDatabase{}
 	if err := c.Get(ctx, types.NamespacedName{Name: ref.Name, Namespace: namespace}, singleDB); err != nil {
 		if client.IgnoreNotFound(err) == nil {
-			return nil, false, nil
+			return nil, "", false, nil
 		}
-		return nil, false, fmt.Errorf("getting SingleDatabase %q: %w", ref.Name, err)
+		return nil, "", false, fmt.Errorf("getting SingleDatabase %q: %w", ref.Name, err)
 	}
 	if !meta.IsStatusConditionTrue(singleDB.Status.Conditions, "Ready") {
-		return nil, false, nil
+		return nil, "", false, nil
 	}
 
 	if singleDB.Status.ResolvedDatabase == nil {
-		return nil, false, nil
+		return nil, "", false, nil
 	}
 
-	return singleDB.Status.ResolvedDatabase, true, nil
+	return singleDB.Status.ResolvedDatabase, singleDB.UID, true, nil
 }
 
-func resolveExternalDatabase(ctx context.Context, c client.Client, ref supabasev1alpha1.DatabaseRef, namespace string) (*supabasev1alpha1.ResolvedDatabase, bool, error) {
+func resolveExternalDatabase(ctx context.Context, c client.Client, ref supabasev1alpha1.DatabaseRef, namespace string) (*supabasev1alpha1.ResolvedDatabase, types.UID, bool, error) {
 	db := &supabasev1alpha1.ExternalDatabase{}
 	if err := c.Get(ctx, types.NamespacedName{Name: ref.Name, Namespace: namespace}, db); err != nil {
 		if client.IgnoreNotFound(err) == nil {
-			return nil, false, nil
+			return nil, "", false, nil
 		}
-		return nil, false, fmt.Errorf("getting ExternalDatabase %q: %w", ref.Name, err)
+		return nil, "", false, fmt.Errorf("getting ExternalDatabase %q: %w", ref.Name, err)
 	}
 	condition := meta.FindStatusCondition(db.Status.Conditions, "Ready")
 	if !db.DeletionTimestamp.IsZero() || condition == nil || condition.Status != "True" || condition.ObservedGeneration != db.Generation || db.Status.ResolvedDatabase == nil {
-		return nil, false, nil
+		return nil, "", false, nil
 	}
-	return db.Status.ResolvedDatabase, true, nil
+	return db.Status.ResolvedDatabase, db.UID, true, nil
 }

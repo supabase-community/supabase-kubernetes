@@ -126,23 +126,18 @@ var _ = Describe("ExternalDatabase Controller", func() {
 		Expect(replacement.Data).To(Equal(secret.Data))
 	})
 
-	It("keeps Project migrations and synchronization and supplies components with external connection parameters", func() {
+	It("keeps Project bootstrap and synchronization and supplies components with external connection parameters", func() {
 		Expect(k8sClient.Create(ctx, secret)).To(Succeed())
 		Expect(k8sClient.Create(ctx, db)).To(Succeed())
 		waitReady(true, "ReconcileSucceeded")
 		proj := &core.Project{ObjectMeta: metav1.ObjectMeta{Name: "project", Namespace: ns}, Spec: core.ProjectSpec{PublicURL: "http://localhost:8000", DatabaseRef: core.DatabaseRef{Kind: "ExternalDatabase", Name: db.Name}}}
 		Expect(k8sClient.Create(ctx, proj)).To(Succeed())
-		migration := &core.Migration{}
-		Eventually(func(g Gomega) {
-			g.Expect(k8sClient.Get(ctx, client.ObjectKey{Namespace: ns, Name: "project-migration-1"}, migration)).To(Succeed())
-			g.Expect(migration.Spec.DatabaseRef).To(Equal(proj.Spec.DatabaseRef))
-			g.Expect(migration.Spec.Migrations).NotTo(BeEmpty())
-		}, timeout, polling).Should(Succeed())
-		for _, name := range []string{migration.Name + "-job", projectdefaults.SyncJWTJobName(projectdefaults.NewContext(proj)), projectdefaults.SyncPasswordJobName(projectdefaults.NewContext(proj))} {
+		bootstrapName := projectdefaults.BootstrapJobName(proj)
+		for _, name := range []string{bootstrapName, projectdefaults.SyncJWTJobName(projectdefaults.NewContext(proj)), projectdefaults.SyncPasswordJobName(projectdefaults.NewContext(proj))} {
 			Eventually(func(g Gomega) {
 				job := &batchv1.Job{}
 				g.Expect(k8sClient.Get(ctx, client.ObjectKey{Namespace: ns, Name: name}, job)).To(Succeed())
-				if name == migration.Name+"-job" {
+				if name == bootstrapName {
 					g.Expect(job.Spec.Template.Spec.Containers[0].Env).To(ContainElements(
 						corev1.EnvVar{Name: "PGHOST", Value: db.Spec.Host}, corev1.EnvVar{Name: "PGPORT", Value: "5433"},
 						corev1.EnvVar{Name: "PGDATABASE", Value: db.Spec.DBName}, corev1.EnvVar{Name: "PGUSER", Value: db.Spec.User},
@@ -164,11 +159,10 @@ var _ = Describe("ExternalDatabase Controller", func() {
 			g.Expect(k8sClient.Get(ctx, client.ObjectKey{Namespace: ns, Name: "rest-rest"}, deployment)).To(Succeed())
 			g.Expect(deployment.Spec.Template.Spec.Containers[0].Env).To(ContainElement(corev1.EnvVar{Name: "PGRST_DB_URI", Value: "postgres://authenticator:$(PGRST_DB_PASSWORD)@postgres.example.com:5433/supabase"}))
 		}, timeout, polling).Should(Succeed())
-		Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(migration), migration)).To(Succeed())
-		appliedAt := migration.Status.AppliedAt.DeepCopy()
-		appliedHash := migration.Status.AppliedHash
+		target := proj.Status.BootstrapTarget
+		Expect(target).NotTo(BeEmpty())
 		appliedJob := &batchv1.Job{}
-		Expect(k8sClient.Get(ctx, client.ObjectKey{Namespace: ns, Name: migration.Name + "-job"}, appliedJob)).To(Succeed())
+		Expect(k8sClient.Get(ctx, client.ObjectKey{Namespace: ns, Name: bootstrapName}, appliedJob)).To(Succeed())
 		appliedJobUID := appliedJob.UID
 		Expect(k8sClient.Delete(ctx, secret)).To(Succeed())
 		waitReady(false, "SecretNotFound")
@@ -179,24 +173,32 @@ var _ = Describe("ExternalDatabase Controller", func() {
 			g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(proj), proj)).To(Succeed())
 			g.Expect(meta.IsStatusConditionTrue(proj.Status.Conditions, "Ready")).To(BeFalse())
 		}, timeout, polling).Should(Succeed())
-		Eventually(func(g Gomega) {
-			g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(migration), migration)).To(Succeed())
-			g.Expect(meta.IsStatusConditionTrue(migration.Status.Conditions, "Ready")).To(BeFalse())
-		}, timeout, polling).Should(Succeed())
 		secret.ResourceVersion = ""
 		secret.UID = ""
 		Expect(k8sClient.Create(ctx, secret)).To(Succeed())
 		waitReady(true, "ReconcileSucceeded")
 		Eventually(func(g Gomega) {
-			g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(migration), migration)).To(Succeed())
-			g.Expect(meta.IsStatusConditionTrue(migration.Status.Conditions, "Ready")).To(BeTrue())
-			g.Expect(migration.Status.AppliedAt).To(Equal(appliedAt))
-			g.Expect(migration.Status.AppliedHash).To(Equal(appliedHash))
 			g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(appliedJob), appliedJob)).To(Succeed())
 			g.Expect(appliedJob.UID).To(Equal(appliedJobUID))
 			g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(proj), proj)).To(Succeed())
+			g.Expect(proj.Status.BootstrapTarget).To(Equal(target))
 			g.Expect(meta.IsStatusConditionTrue(proj.Status.Conditions, "Ready")).To(BeTrue())
 		}, timeout, polling).Should(Succeed())
-
+		By("checking a new database target after the previous Job expires")
+		Expect(appliedJob.Spec.TTLSecondsAfterFinished).NotTo(BeNil())
+		Expect(k8sClient.Delete(ctx, appliedJob, client.PropagationPolicy(metav1.DeletePropagationBackground))).To(Succeed())
+		Eventually(func(g Gomega) {
+			g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(db), db)).To(Succeed())
+			db.Spec.Host = "replacement.example.com"
+			g.Expect(k8sClient.Update(ctx, db)).To(Succeed())
+		}, timeout, polling).Should(Succeed())
+		Eventually(func(g Gomega) {
+			job := &batchv1.Job{}
+			g.Expect(k8sClient.Get(ctx, client.ObjectKeyFromObject(appliedJob), job)).To(Succeed())
+			g.Expect(job.UID).NotTo(Equal(appliedJobUID))
+			g.Expect(job.Annotations[projectdefaults.BootstrapTargetAnnotation]).NotTo(Equal(target))
+			g.Expect(job.Spec.Template.Spec.Containers[0].Env).To(ContainElement(
+				corev1.EnvVar{Name: "PGHOST", Value: "replacement.example.com"}))
+		}, timeout, polling).Should(Succeed())
 	})
 })

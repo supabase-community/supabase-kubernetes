@@ -102,7 +102,7 @@ func TestSupavisorDependencyRecovery(t *testing.T) {
 	ctx, r, project, _ := componentFixture(t)
 	pooler := &core.Supavisor{}
 	g.Expect(r.Get(ctx, client.ObjectKey{Namespace: project.Namespace, Name: "custom-supavisor"}, pooler)).To(Succeed())
-	reconciler.SetNotReady(project, "MigrationsNotReady", "Waiting for migrations")
+	reconciler.SetNotReady(project, "BootstrapInProgress", "Waiting for bootstrap")
 	g.Expect(r.Status().Update(ctx, project)).To(Succeed())
 	runComponent(t, ctx, r, pooler)
 	expectReason(t, ctx, r, pooler, "ProjectNotReady")

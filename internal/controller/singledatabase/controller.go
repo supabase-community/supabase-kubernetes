@@ -141,7 +141,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	if sts.Spec.Replicas != nil {
 		replicas = *sts.Spec.Replicas
 	}
-	// A stopped database must not report Ready, or Projects and Migrations would run Jobs against it.
+	// A stopped database must not report Ready, or Projects would run Jobs against it.
 	if replicas == 0 {
 		logger.Info("Database is stopped", "replicas", replicas)
 		reconciler.SetNotReady(db, "Stopped", "Database is scaled to zero replicas")

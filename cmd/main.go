@@ -42,7 +42,6 @@ import (
 	envoycontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/envoy"
 	externaldatabasecontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/externaldatabase"
 	metacontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/meta"
-	migrationcontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/migration"
 	projectcontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/project"
 	realtimecontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/realtime"
 	restcontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/rest"
@@ -234,15 +233,6 @@ func main() {
 		RequeueInterval: 10 * time.Second,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "SingleDatabase")
-		os.Exit(1)
-	}
-	if err := (&migrationcontroller.Reconciler{
-		Client:          mgr.GetClient(),
-		Scheme:          mgr.GetScheme(),
-		Recorder:        mgr.GetEventRecorder("migration"),
-		RequeueInterval: 10 * time.Second,
-	}).SetupWithManager(mgr); err != nil {
-		setupLog.Error(err, "Failed to create controller", "controller", "Migration")
 		os.Exit(1)
 	}
 	if err := (&authcontroller.Reconciler{

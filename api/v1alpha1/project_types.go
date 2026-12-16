@@ -21,15 +21,15 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-// ProjectMigrationsSpec defines the initial database migration configuration.
-type ProjectMigrationsSpec struct {
-	// Enable controls whether the Project creates its initial Migration.
-	// When omitted, the initial Migration is enabled.
+// ProjectBootstrapSpec defines the database bootstrap configuration.
+type ProjectBootstrapSpec struct {
+	// Enable controls whether the Project initializes the database.
+	// When omitted, bootstrap is enabled.
 	// +optional
 	// +kubebuilder:default=true
 	Enable *bool `json:"enable,omitempty"`
 
-	// Pod overlays the Pod template used by the initial Migration.
+	// Pod overlays the Pod template used by the bootstrap Job.
 	// +optional
 	// +kubebuilder:pruning:PreserveUnknownFields
 	// +kubebuilder:validation:Schemaless
@@ -75,9 +75,9 @@ type ProjectSpec struct {
 	// +kubebuilder:validation:Required
 	DatabaseRef DatabaseRef `json:"databaseRef"`
 
-	// Migrations configures the initial database Migration managed by the Project.
+	// Bootstrap configures one-time database initialization.
 	// +optional
-	Migrations *ProjectMigrationsSpec `json:"migrations,omitempty"`
+	Bootstrap *ProjectBootstrapSpec `json:"bootstrap,omitempty"`
 
 	// PostgREST configures shared defaults for Rest and Studio.
 	// +optional
@@ -91,6 +91,10 @@ type ProjectStatus struct {
 	// +listMapKey=type
 	// +optional
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
+
+	// BootstrapTarget identifies the database last bootstrapped by this Project.
+	// +optional
+	BootstrapTarget string `json:"bootstrapTarget,omitempty"`
 
 	// JWTSyncHash is the hash of the JWT configuration last successfully applied by the sync job.
 	// +optional
