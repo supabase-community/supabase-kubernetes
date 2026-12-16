@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build:
     name: Build
@@ -20,16 +24,13 @@ jobs:
       - run: python -m pip install zensical==0.1.6
       - name: Build documentation
         run: zensical build --clean --strict
-      - name: Preserve the existing Helm repository index
-        if: github.event_name == 'push'
-        run: |
-          git fetch --depth=1 origin refs/heads/gh-pages
-          git show FETCH_HEAD:index.yaml > site/index.yaml
-          test -s site/index.yaml
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-artifact@v7
         if: github.event_name == 'push'
         with:
+          name: site
           path: site
+          if-no-files-found: error
+          retention-days: 1
 
   deploy:
     name: Deploy
@@ -37,16 +38,39 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       pages: write
-      id-token: write
-    concurrency:
-      group: github-pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/configure-pages@v6
-      - uses: actions/deploy-pages@v5
-        id: deployment
+      - uses: actions/checkout@v7
+        with:
+          ref: gh-pages
+          path: gh-pages
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: site
+      - name: Publish documentation to gh-pages
+        id: publish
+        working-directory: gh-pages
+        run: |
+          test -s ../site/index.html
+          test -s index.yaml
+          touch ../site/.nojekyll
+          rsync -a --delete --exclude='/.git' --exclude='/index.yaml' \
+            --exclude='/LICENSE' --exclude='/CNAME' ../site/ ./
+
+          git add -A
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs: publish ${GITHUB_SHA::7}"
+          git push origin HEAD:gh-pages
+          echo "published=true" >> "$GITHUB_OUTPUT"
+      # Pushes made with GITHUB_TOKEN do not trigger a Pages build.
+      - name: Request a GitHub Pages build
+        if: steps.publish.outputs.published == 'true' || github.run_attempt > 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"

@@ -17,10 +17,13 @@ Edit pages in `docs/` and navigation in `zensical.toml`. The site includes
 configuration examples directly from `charts/supabase-project/examples/`.
 Run `zensical build --clean --strict` before submitting changes.
 
-The Documentation workflow checks pull requests and publishes pushes to
-`main`. Set **Settings → Pages → Source** to **GitHub Actions**. Keep the
-`gh-pages` branch available so the workflow can include its Helm index at
-the original URL.
+The Docs workflow checks pull requests. On pushes to `main`, it commits
+the generated site to `gh-pages` and requests a GitHub Pages build.
+In **Settings → Pages → Build and deployment**, select **Deploy from a branch**
+and choose `gh-pages` with the `/ (root)` folder.
+
+The workflow removes obsolete pages and preserves the existing Helm
+`index.yaml`, `LICENSE` and any custom domain in `CNAME`.
 
 ## Following upstream
 
