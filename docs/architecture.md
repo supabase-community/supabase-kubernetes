@@ -30,5 +30,3 @@ flowchart TB
     Change [Helm values](configure/helm.md) to update your deployment. A controller can revert manual edits to the workloads it manages.
 
 You operate the cluster, networking, access controls and backups. Review the [production checklist](operate/production.md) before storing real data.
-
-[Install the two charts :lucide-arrow-right:](quick-start.md){ .md-button }

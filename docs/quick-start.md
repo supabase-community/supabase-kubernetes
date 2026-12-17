@@ -56,5 +56,3 @@ kubectl -n supabase get pods,pvc,jobs
 ```
 
 Look for bound claims, ready service Pods and completed setup Jobs. If a resource times out, [check its status](operate/troubleshooting.md).
-
-[Next · Access your project :lucide-arrow-right:](configure/access.md){ .md-button .md-button--primary }

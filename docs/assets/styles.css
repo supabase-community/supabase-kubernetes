@@ -1,11 +1,30 @@
 [data-md-color-scheme="default"] {
   --md-accent-fg-color: #087a50;
-  --md-typeset-a-color: #087a50;
 }
 
 [data-md-color-scheme="slate"] {
   --md-accent-fg-color: #3ecf8e;
-  --md-typeset-a-color: #3ecf8e;
+}
+
+body[data-md-color-scheme][data-md-color-primary] {
+  --md-primary-fg-color: var(--md-accent-fg-color);
+  --md-typeset-a-color: var(--md-accent-fg-color);
+  --md-accent-fg-color--transparent: color-mix(in srgb, var(--md-accent-fg-color) 9%, transparent);
+}
+
+.md-logo,
+.md-tabs__item--active,
+.md-tabs__link:is(:hover, :focus-visible) {
+  color: var(--md-accent-fg-color);
+}
+
+.md-tabs__item--active {
+  border-bottom-color: currentColor;
+}
+
+.md-nav--primary .md-nav__item .md-nav__link[href]:is(:hover, :focus-visible) {
+  color: var(--md-accent-fg-color);
+  background-color: var(--md-accent-fg-color--transparent);
 }
 
 .md-typeset .project-banner {
@@ -22,19 +41,48 @@
 }
 
 .md-typeset .start-here ul {
+  display: grid;
+  gap: 0.7rem;
   list-style: none;
   margin-left: 0;
 }
 
-.md-typeset .start-here li {
+@media (min-width: 44rem) {
+  .md-typeset .start-here ul {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.md-typeset .start-here ul li {
   position: relative;
-  margin-left: 0;
-  padding: 0.4rem 0 0.4rem 1.8rem;
+  margin: 0;
+  padding: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--md-accent-fg-color) 20%, transparent);
+  border-radius: 0.5rem;
+  background-color: color-mix(in srgb, var(--md-accent-fg-color) 4%, transparent);
+  font-size: 0.75rem;
 }
 
 .md-typeset .start-here .twemoji {
+  display: flex;
+  margin-bottom: 0.5rem;
+  font-size: 1rem;
+  color: var(--md-accent-fg-color);
+}
+
+.md-typeset .start-here a {
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+
+/* Extend the link's hit area to the whole card. */
+.md-typeset .start-here a::after {
   position: absolute;
-  left: 0;
-  top: 0.5rem;
-  color: var(--md-typeset-a-color);
+  inset: 0;
+  content: "";
+}
+
+.md-typeset .start-here li:is(:hover, :focus-within) {
+  border-color: var(--md-accent-fg-color);
+  background-color: var(--md-accent-fg-color--transparent);
 }

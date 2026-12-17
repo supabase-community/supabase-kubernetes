@@ -49,5 +49,3 @@ Open [localhost:8000](http://localhost:8000) and enter the username and password
     [Secret API keys](https://supabase.com/docs/guides/getting-started/api-keys) provide privileged access that bypasses RLS. Keep them out of client applications, Git, screenshots and logs. See [Secrets and credentials](../reference/secrets.md).
 
 Closing the tunnel ends local access. To connect other machines, [configure HTTPS](ingress.md). For SQL clients, choose [direct Postgres](postgres.md) or [connection pooling](supavisor.md).
-
-[Next · Configure with Helm :lucide-arrow-right:](helm.md){ .md-button }
