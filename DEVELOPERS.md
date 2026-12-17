@@ -13,8 +13,10 @@ python -m pip install zensical==0.1.6
 zensical serve
 ```
 
-Edit pages in `docs/` and navigation in `zensical.toml`. The site includes
-configuration examples directly from `charts/supabase-project/examples/`.
+Edit pages in `docs/` and navigation in `zensical.toml`. Include YAML directly
+from each chart's `examples/` directory or from `config/samples/` using
+`--8<-- "filename.yaml"` inside a YAML code block. Include `chart-version.txt`
+where readers need to set the target chart version. Release Please updates it.
 Run `zensical build --clean --strict` before submitting changes.
 
 The **Docs** workflow checks pull requests. Each push to `main` updates

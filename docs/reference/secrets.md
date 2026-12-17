@@ -1,32 +1,53 @@
-# Secrets and credentials
+# Secrets
 
-The tables use the names from the [Quick start](../quick-start.md). To see Secret names and types without printing values, run `kubectl -n supabase get secrets`.
+The Operator creates Secrets in the project namespace as it reconciles each [custom resource](custom-resources.md). The names below assume a release named `supabase-project` with the default naming settings. If you customize names, use the owning resource's name as the prefix.
 
-## User-facing credentials
+## Project credentials
 
-| Secret | Data keys | Use |
+The `Project` owns two Secrets. Use [API Keys](../guides/api-keys.md) to retrieve the key an application needs.
+
+| Secret | Data keys | Used for |
 | --- | --- | --- |
-| `supabase-envoy-auth` | `username`, `password` | [Studio login](../configure/access.md#open-studio) |
-| `supabase-postgres-auth` | `password` | [Managed Postgres](../configure/postgres.md) and pooled connections |
-| `supabase-jwt` | `publishable-key` | Client application access |
-| `supabase-jwt` | `secret-key` | Privileged server access |
+| `supabase-project-jwt` | `publishable-key`, `secret-key` | Client and server API access, respectively |
+| `supabase-project-jwt` | `anon-key`, `service-key` | Legacy JWT-based API keys |
+| `supabase-project-jwt` | `anon-key-asymmetric`, `service-key-asymmetric` | Internal tokens used by Envoy |
+| `supabase-project-jwt` | `jwt-secret`, `jwt-keys`, `jwt-jwks` | Signing and verification by project services |
+| `supabase-project-keys` | `crypto-key` | Studio and Meta encryption |
+| `supabase-project-keys` | `secret-key-base`, `vault-enc-key` | Realtime and Supavisor share the secret key base. Supavisor uses the vault key. |
+| `supabase-project-keys` | `realtime-db-enc-key`, `realtime-release-cookie` | Realtime encryption and cluster communication |
 
-The JWT Secret also holds signing material, a public key set and legacy `anon-key` and `service-key` credentials. Retrieve [only the key you need](../configure/access.md#connect-an-application). Read the [Supabase API key guide](https://supabase.com/docs/guides/getting-started/api-keys) before distributing credentials.
+!!! warning "Keep signing material private"
 
-!!! danger "Limit access to the entire Secret"
-    A user who can read `supabase-jwt` can retrieve its privileged keys too. Give client applications only the publishable key and enforce grants and RLS on the database.
+    The internal `jwt-jwks` value includes a symmetric key. Never publish it or copy the entire Secret into a client application.
 
-## Internal credentials
+## Database and component credentials
 
-| Secret | Purpose |
+Each of these Secrets exists only when the corresponding resource is in use.
+
+| Secret | Data keys | Purpose |
+| --- | --- | --- |
+| `supabase-project-postgres-auth` | `password` | Password for [managed Postgres](../guides/accessing-postgres.md) |
+| `supabase-project-envoy-auth` | `username`, `password` | HTTP Basic authentication for Studio through Envoy |
+| `supabase-project-storage-auth` | `accessKeyId`, `accessKeySecret` | Credentials for clients of the Storage S3-compatible API |
+| `supabase-project-supavisor-auth` | `database-url` | Supavisor's internal connection to `_supabase` |
+| `supabase-project-analytics-auth` | `public-access-token`, `private-access-token`, `url` | Log ingestion, queries, and the Analytics database connection |
+
+The Operator preserves existing generated credentials during normal reconciliation and updates derived database URLs when connection details change. Deleting a Secret can invalidate credentials or make encrypted data inaccessible. Back up Secrets securely alongside your data.
+
+## Secrets you provide
+
+Create these in the project namespace before applying the configuration that references them.
+
+| Use case | Reference |
 | --- | --- |
-| `supabase-keys` | Shared application secrets, encryption keys and the Realtime distribution cookie |
-| `supabase-storage-auth` | Storage access keys for the S3 protocol |
-| `supabase-supavisor-auth` | Pooler database connection URL |
-| `supabase-analytics-auth` | Analytics tokens and database connection when Analytics is enabled |
+| [External database](../guides/external-database.md) | `externalDatabase.passwordRef.name` and `externalDatabase.passwordRef.key` |
+| [SMTP and OAuth](../guides/configure-auth.md) | `valueFrom.secretKeyRef` in `auth.config` |
+| [S3 backend](../guides/s3-storage.md) | `valueFrom.secretKeyRef` in `storage.config` for your provider's access keys |
+| [Ingress TLS](../guides/ingress-and-https.md) | `ingress.tls[].secretName` |
 
-Keep encryption material with your [recovery plan](../operate/backups.md). Follow the [rotation guide](../operate/rotation.md) for supported credential changes.
+List Secret names or inspect the keys in a specific Secret without printing their values.
 
-## Secrets you supply
-
-Use the project namespace for [external Postgres](../configure/external-database.md), [SMTP](../configure/email.md), [OAuth](../configure/oauth.md), [bucket credentials](../configure/s3.md) and [TLS](../configure/ingress.md). A Secret referenced by the chart must exist before its consumers can start.
+```bash
+kubectl -n supabase-project get secrets
+kubectl -n supabase-project describe secret supabase-project-jwt
+```

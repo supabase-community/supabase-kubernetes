@@ -34,11 +34,7 @@
         },
         {
           "type": "generic",
-          "path": "docs/quick-start.md"
-        },
-        {
-          "type": "generic",
-          "path": "docs/reference/versions.md"
+          "path": "docs/includes/chart-version.txt"
         }
       ]
     }
