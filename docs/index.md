@@ -5,8 +5,9 @@ hide:
 
 # Supabase on Kubernetes
 
-![Supabase and Kubernetes](assets/light-banner.png#only-light){ .project-banner loading=lazy }
-![Supabase and Kubernetes](assets/dark-banner.png#only-dark){ .project-banner loading=lazy }
+![Supabase and Kubernetes](assets/light-banner.png#only-light){ loading=lazy }
+![Supabase and Kubernetes](assets/dark-banner.png#only-dark){ loading=lazy }
+{ .project-banner }
 
 Run Supabase in your own Kubernetes cluster. Install the Operator once, then use Helm to create a project for each environment. The Operator manages Postgres, credentials and services as your configuration changes.
 

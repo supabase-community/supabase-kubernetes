@@ -28,11 +28,16 @@ body[data-md-color-scheme][data-md-color-primary] {
 }
 
 .md-typeset .project-banner {
-  width: 100%;
-  aspect-ratio: 5 / 1;
-  object-fit: cover;
+  overflow: hidden;
   border-radius: 0.65rem;
   mask-image: radial-gradient(ellipse 50% 50%, black 65%, transparent 100%);
+}
+
+.md-typeset .project-banner img {
+  width: 100%;
+  vertical-align: middle;
+  aspect-ratio: 3 / 1;
+  object-fit: cover;
 }
 
 .md-typeset .home-cards ul {
@@ -90,8 +95,9 @@ body[data-md-color-scheme][data-md-color-primary] {
 }
 
 @media (max-width: 36rem) {
-  .md-typeset .project-banner {
-    aspect-ratio: 5 / 2;
+  .md-typeset .project-banner img {
+    aspect-ratio: 2 / 1;
+    transform: scale(1.2);
   }
 
   .md-typeset .home-cards ul {

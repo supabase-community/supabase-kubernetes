@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/light-banner.png">
-  <img src="docs/assets/dark-banner.png" alt="Supabase and Kubernetes">
+  <img src="docs/assets/dark-banner.png" alt="Supabase and Kubernetes" width="100%">
 </picture>
 
 <p align="center">
