@@ -63,6 +63,7 @@ func TestRuntimeAssetMountsAndResourceOverlay(t *testing.T) {
 	wantMounts := map[string]string{
 		edge.RuntimeConfigPath + "/main/index.ts":           "index.ts",
 		edge.RuntimeConfigPath + "/main/memory-pressure.ts": "memory-pressure.ts",
+		edge.RuntimeConfigPath + "/main/metrics.ts":         "metrics.ts",
 		edge.RuntimeConfigPath + "/main/logging.ts":         "logging.ts",
 		edge.RuntimeConfigPath + "/main/events/index.ts":    "events-index.ts",
 		edge.RuntimeConfigPath + "/deno.jsonc":              "deno.jsonc",
@@ -105,7 +106,7 @@ func TestRuntimeAssetChangesRollPods(t *testing.T) {
 	if pod.Annotations["core.supabase.io/inputs-hash"] != before {
 		t.Fatal("unchanged configuration must not trigger another rollout")
 	}
-	for _, key := range []string{"memory-pressure.ts", "logging.ts", "events-index.ts"} {
+	for _, key := range []string{"memory-pressure.ts", "logging.ts", "events-index.ts", "metrics.ts"} {
 		before = pod.Annotations["core.supabase.io/inputs-hash"]
 		config.Data[key] += "\n// Updated asset\n"
 		if err := c.Update(ctx, config); err != nil {

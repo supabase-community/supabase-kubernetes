@@ -33,6 +33,9 @@ type testRoute struct {
 			Substitution string `json:"substitution"`
 		} `json:"regex_rewrite"`
 	} `json:"route"`
+	DirectResponse struct {
+		Status int `json:"status"`
+	} `json:"direct_response"`
 	Filters map[string]struct {
 		Disabled bool `json:"disabled"`
 		RBAC     struct {
@@ -246,6 +249,9 @@ func TestGatewayTimeouts(t *testing.T) {
 		t.Fatalf("stream idle timeout = %q", manager.StreamIdleTimeout)
 	}
 	for _, route := range manager.RouteConfig.VirtualHosts[0].Routes {
+		if route.DirectResponse.Status != 0 {
+			continue
+		}
 		if route.Route.Cluster == "functions" {
 			if route.Route.Timeout != "410s" || route.Route.IdleTimeout != "160s" {
 				t.Fatal("Functions must retain runtime-specific timeout ordering")

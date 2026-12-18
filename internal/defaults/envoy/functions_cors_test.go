@@ -11,6 +11,9 @@ func TestFunctionsOwnTheirCORSPolicy(t *testing.T) {
 		functionRoutes := 0
 		for _, route := range routes {
 			disabled := route.Filters["envoy.filters.http.cors"].Disabled
+			if route.Name == "functions-v1-metrics-blocked" {
+				continue
+			}
 			if route.Name == "functions-v1-all" {
 				functionRoutes++
 				if !disabled {
@@ -59,6 +62,33 @@ func TestStudioCORSPolicyPreservesAuthentication(t *testing.T) {
 		}
 		if (enabled && studioRoutes != 3) || (!enabled && studioRoutes != 0) {
 			t.Fatalf("Studio enabled=%t: got %d routes", enabled, studioRoutes)
+		}
+	}
+}
+
+func TestFunctionsMetricsAreBlockedBeforeThePublicRoute(t *testing.T) {
+	for _, enabled := range []bool{false, true} {
+		routes := renderedRoutes(t, envoyTemplateData{
+			FunctionsCluster: envoyCluster{Enabled: enabled},
+		})
+		blocked, public := -1, -1
+		for i, route := range routes {
+			switch route.Name {
+			case "functions-v1-metrics-blocked":
+				blocked = i
+				if route.Match.Path != "/functions/v1/_internal/metrics" ||
+					route.DirectResponse.Status != 404 || route.Route.Cluster != "" {
+					t.Fatalf("expected a local 404 for the metrics path, got %+v", route)
+				}
+			case "functions-v1-all":
+				public = i
+			}
+		}
+		if enabled && (blocked < 0 || public < 0 || blocked >= public) {
+			t.Fatalf("metrics must be blocked before the public Functions route: blocked=%d public=%d", blocked, public)
+		}
+		if !enabled && (blocked >= 0 || public >= 0) {
+			t.Fatal("Functions routes must not exist when the component is disabled")
 		}
 	}
 }
