@@ -1,4 +1,6 @@
-<img src="docs/assets/banner.png" alt="Supabase and Kubernetes" width="100%">
+<p align="center">
+  <img src="docs/assets/banner.png" alt="Supabase and Kubernetes" width="42%">
+</p>
 
 <p align="center">
   <a href="https://github.com/supabase-community/supabase-kubernetes/releases/latest"><img alt="Latest stable release" src="https://img.shields.io/github/v/release/supabase-community/supabase-kubernetes?filter=v%2A&amp;sort=semver&amp;logo=github&amp;label=Release&amp;color=3ecf8e" /></a>

@@ -1,7 +1,7 @@
 # Getting Started
 
 <figure markdown="span">
-![Supabase and Kubernetes](assets/banner.png){ width="720" }
+![Supabase and Kubernetes](assets/banner.png){ width="41%" }
 </figure>
 
 Run Supabase on your own Kubernetes cluster with the Supabase Kubernetes Operator and Helm. You choose where your data lives, how services connect to your network, and when to roll out updates.
