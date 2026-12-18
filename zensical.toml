@@ -44,7 +44,6 @@ features = [
   "content.code.copy",
   "content.code.select",
   "content.tooltips",
-  "navigation.footer",
   "navigation.instant",
   "navigation.instant.prefetch",
   "navigation.instant.progress",
