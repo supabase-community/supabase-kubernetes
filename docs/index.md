@@ -1,27 +1,33 @@
----
-hide:
-  - toc
----
-
 # Getting Started
 
-![Supabase and Kubernetes](assets/light-banner.png#only-light)
-![Supabase and Kubernetes](assets/dark-banner.png#only-dark)
+<figure markdown="span">
+![Supabase and Kubernetes](assets/light-banner.png#only-light){ width="720" }
+![Supabase and Kubernetes](assets/dark-banner.png#only-dark){ width="720" }
+</figure>
 
-Run Supabase on your Kubernetes cluster. Install the Operator once, then deploy a Helm release for each project. The Operator provisions Postgres, generates credentials, and keeps services in sync with your configuration.
+Run Supabase on your own Kubernetes cluster with the Supabase Kubernetes Operator and Helm. You choose where your data lives, how services connect to your network, and when to roll out updates.
 
-## Deploy your first project
+## Deploy Supabase
 
-[Deploy with Helm](quick-start.md) to start Supabase with managed Postgres and open Studio on your computer. If you already run a dedicated Supabase-compatible database, [check its requirements](guides/external-database.md) before installing the project.
+Install the `supabase-operator` chart once per cluster. Then use the `supabase-project` chart to deploy each project as a separate Helm release.
 
-## Connect your application
+[Deploy with Helm](quick-start.md) to create your first project and open Supabase Studio.
 
-- [Get your API keys](guides/api-keys.md) and test a request through the gateway.
-- [Connect to Postgres](guides/accessing-postgres.md) directly or through the connection pooler.
-- [Set up HTTPS](guides/ingress-and-https.md) and [configure Auth](guides/configure-auth.md) for your application.
+## How it works
 
-## Manage your deployment
+You can run multiple projects in the same cluster, each in its own namespace. The Operator provisions Postgres by default, generates credentials, and keeps each project's services in sync with its configuration.
 
-Use [Configuration](configuration.md) to customize services. See [Architecture](reference/architecture.md) for how the charts and Operator work together, or [Troubleshooting](guides/troubleshooting.md) if a service fails to start.
+See [Architecture](reference/architecture.md) for how the Operator manages a project and how its services communicate.
 
-Supabase Kubernetes is a community-maintained project in early development. Review the [release notes](https://github.com/supabase-community/supabase-kubernetes/releases) before [updating](guides/updating.md).
+## Your responsibilities when self-hosting
+
+- Maintain the cluster and plan for capacity.
+- Secure the deployment and control access.
+- Maintain Postgres.
+- Back up data and test recovery.
+- Monitor service health and availability.
+- Plan and apply software updates.
+
+## Support and community
+
+Supabase Kubernetes is a community-maintained project in early development. Visit the [GitHub repository](https://github.com/supabase-community/supabase-kubernetes) to contribute or [browse and report issues](https://github.com/supabase-community/supabase-kubernetes/issues).

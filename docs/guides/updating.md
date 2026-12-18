@@ -15,7 +15,7 @@ Select the documentation for the target release and set the version in your shel
 
 --8<-- "chart-version.txt"
 
-Compare your overrides with the target defaults. Pay special attention to [lists that Helm replaces](../configuration.md#customize-components). Remove obsolete `project.migrations` settings and review `project.bootstrap` if upgrading from an older configuration.
+Compare your overrides with the target defaults. Pay special attention to [lists that Helm replaces](../configuration.md#customize-components).
 
 ```bash
 helm show values oci://ghcr.io/supabase-community/charts/supabase-operator \
