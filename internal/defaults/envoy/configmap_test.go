@@ -45,6 +45,12 @@ type testRoute struct {
 }
 
 type testConnectionManager struct {
+	HTTPFilters []struct {
+		Name   string `json:"name"`
+		Config struct {
+			InlineCode string `json:"inline_code"`
+		} `json:"typed_config"`
+	} `json:"http_filters"`
 	StreamIdleTimeout string `json:"stream_idle_timeout"`
 	RouteConfig       struct {
 		VirtualHosts []struct {
@@ -254,4 +260,24 @@ func TestGatewayTimeouts(t *testing.T) {
 			t.Errorf("%s route must allow long active responses and inherit the stream idle timeout: %+v", route.Route.Cluster, route.Route)
 		}
 	}
+}
+
+func TestAuthorizationFallbackRecognizesBearerSchemeCaseInsensitively(t *testing.T) {
+	manager := renderedConnectionManager(t, envoyTemplateData{
+		AuthCluster: envoyCluster{Enabled: true},
+	})
+	for _, filter := range manager.HTTPFilters {
+		code := filter.Config.InlineCode
+		if filter.Name != "envoy.filters.http.lua" || !strings.Contains(code, "local function has_real_jwt(") {
+			continue
+		}
+		if !strings.Contains(code, `string.lower(string.sub(auth_header, 1, 7)) ~= "bearer "`) {
+			t.Error("the Authorization fallback must recognize the Bearer scheme regardless of case")
+		}
+		if !strings.Contains(code, `string.sub(auth_header, 8, 10) ~= "sb_"`) {
+			t.Error("the Authorization fallback must still distinguish opaque keys from JWTs")
+		}
+		return
+	}
+	t.Fatal("expected an Authorization fallback Lua filter")
 }
