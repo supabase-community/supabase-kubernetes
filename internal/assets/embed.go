@@ -51,6 +51,9 @@ var MainFunction string
 //go:embed functions/main/memory-pressure.ts
 var FunctionsMemoryPressure string
 
+//go:embed functions/main/metrics.ts
+var FunctionsMetrics string
+
 //go:embed functions/main/logging.ts
 var FunctionsLogging string
 

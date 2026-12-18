@@ -93,6 +93,7 @@ func buildEdgeRuntimeContainer(project *ResourceContext, db *supabasev1alpha1.Re
 		VolumeMounts: []corev1.VolumeMount{
 			{Name: "edge-runtime-config", MountPath: RuntimeConfigPath + "/main/index.ts", SubPath: "index.ts", ReadOnly: true},
 			{Name: "edge-runtime-config", MountPath: RuntimeConfigPath + "/main/memory-pressure.ts", SubPath: "memory-pressure.ts", ReadOnly: true},
+			{Name: "edge-runtime-config", MountPath: RuntimeConfigPath + "/main/metrics.ts", SubPath: "metrics.ts", ReadOnly: true},
 			{Name: "edge-runtime-config", MountPath: RuntimeConfigPath + "/main/logging.ts", SubPath: "logging.ts", ReadOnly: true},
 			{Name: "edge-runtime-config", MountPath: RuntimeConfigPath + "/main/events/index.ts", SubPath: "events-index.ts", ReadOnly: true},
 			{Name: "edge-runtime-config", MountPath: RuntimeConfigPath + "/deno.jsonc", SubPath: "deno.jsonc", ReadOnly: true},

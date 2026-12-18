@@ -10,7 +10,10 @@ import (
 	"sigs.k8s.io/yaml"
 )
 
-const testAuthCluster = "auth"
+const (
+	testAuthCluster        = "auth"
+	testFunctionsRouteName = "functions-v1-all"
+)
 
 type testRoute struct {
 	Name  string `json:"name"`
@@ -33,6 +36,9 @@ type testRoute struct {
 			Substitution string `json:"substitution"`
 		} `json:"regex_rewrite"`
 	} `json:"route"`
+	DirectResponse struct {
+		Status int `json:"status"`
+	} `json:"direct_response"`
 	Filters map[string]struct {
 		Disabled bool `json:"disabled"`
 		RBAC     struct {
@@ -94,7 +100,7 @@ func TestFunctionsTimeouts(t *testing.T) {
 		routes := renderedRoutes(t, envoyTemplateData{FunctionsCluster: envoyCluster{Enabled: enabled}})
 		found := 0
 		for _, route := range routes {
-			if route.Name != "functions-v1-all" {
+			if route.Name != testFunctionsRouteName {
 				continue
 			}
 			found++
@@ -246,6 +252,9 @@ func TestGatewayTimeouts(t *testing.T) {
 		t.Fatalf("stream idle timeout = %q", manager.StreamIdleTimeout)
 	}
 	for _, route := range manager.RouteConfig.VirtualHosts[0].Routes {
+		if route.DirectResponse.Status != 0 {
+			continue
+		}
 		if route.Route.Cluster == "functions" {
 			if route.Route.Timeout != "410s" || route.Route.IdleTimeout != "160s" {
 				t.Fatal("Functions must retain runtime-specific timeout ordering")
