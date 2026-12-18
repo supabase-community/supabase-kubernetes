@@ -13,6 +13,8 @@ The project chart creates the component resources alongside the `Project`. Each 
 
 ## How reconciliation works
 
+<figure markdown="block">
+
 ```mermaid
 flowchart TD
     DB["SingleDatabase or ExternalDatabase"] -->|Connection details| P["Project"]
@@ -20,6 +22,8 @@ flowchart TD
     C --> W["Deployments, StatefulSets and DaemonSets"]
     C --> S["Services, ConfigMaps, Secrets and PVCs"]
 ```
+
+</figure>
 
 1. **Resolve the database.** `SingleDatabase` provisions Postgres with a StatefulSet, a PVC, a Service, and a password Secret. `ExternalDatabase` resolves the connection details and an existing password Secret.
 2. **Prepare the project.** The Project controller runs the initial database bootstrap by default, generates the shared [Secrets](secrets.md), and runs Jobs to synchronize JWT expiration and database role passwords.
