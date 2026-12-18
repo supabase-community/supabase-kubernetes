@@ -21,5 +21,6 @@
 !internal/assets/functions/main/index.ts
 !internal/assets/functions/main/memory-pressure.ts
 !internal/assets/functions/main/logging.ts
+!internal/assets/functions/main/metrics.ts
 !internal/assets/functions/main/events/index.ts
 !internal/assets/functions/deno.jsonc
