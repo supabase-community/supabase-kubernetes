@@ -4,105 +4,54 @@
         <loc>https://supabase-community.github.io/supabase-kubernetes/latest/</loc>
       </url>
       <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/architecture/</loc>
+        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/configuration/</loc>
       </url>
       <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/community/contributing/</loc>
+        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/guides/accessing-postgres/</loc>
       </url>
       <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/community/help/</loc>
+        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/guides/api-keys/</loc>
       </url>
       <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/configure/access/</loc>
+        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/guides/configure-auth/</loc>
       </url>
       <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/configure/analytics/</loc>
+        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/guides/edge-functions/</loc>
       </url>
       <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/configure/data-api/</loc>
+        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/guides/external-database/</loc>
       </url>
       <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/configure/email/</loc>
+        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/guides/ingress-and-https/</loc>
       </url>
       <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/configure/external-database/</loc>
+        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/guides/rotate-credentials/</loc>
       </url>
       <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/configure/functions-git/</loc>
+        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/guides/s3-storage/</loc>
       </url>
       <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/configure/functions/</loc>
+        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/guides/troubleshooting/</loc>
       </url>
       <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/configure/helm/</loc>
-      </url>
-      <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/configure/ingress/</loc>
-      </url>
-      <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/configure/oauth/</loc>
-      </url>
-      <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/configure/postgres/</loc>
-      </url>
-      <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/configure/s3/</loc>
-      </url>
-      <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/configure/supavisor/</loc>
-      </url>
-      <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/configure/urls/</loc>
-      </url>
-      <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/configure/volumes/</loc>
-      </url>
-      <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/configure/workloads/</loc>
-      </url>
-      <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/operate/backups/</loc>
-      </url>
-      <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/operate/monitoring/</loc>
-      </url>
-      <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/operate/production/</loc>
-      </url>
-      <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/operate/rotation/</loc>
-      </url>
-      <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/operate/scaling/</loc>
-      </url>
-      <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/operate/troubleshooting/</loc>
-      </url>
-      <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/operate/uninstalling/</loc>
-      </url>
-      <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/operate/upgrading/</loc>
+        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/guides/updating/</loc>
       </url>
       <url>
         <loc>https://supabase-community.github.io/supabase-kubernetes/latest/quick-start/</loc>
       </url>
       <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/reference/operator/</loc>
+        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/reference/architecture/</loc>
       </url>
       <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/reference/project/</loc>
+        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/reference/custom-resources/</loc>
       </url>
       <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/reference/resources/</loc>
+        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/reference/helm/</loc>
       </url>
       <url>
         <loc>https://supabase-community.github.io/supabase-kubernetes/latest/reference/secrets/</loc>
       </url>
       <url>
         <loc>https://supabase-community.github.io/supabase-kubernetes/latest/reference/services/</loc>
-      </url>
-      <url>
-        <loc>https://supabase-community.github.io/supabase-kubernetes/latest/reference/versions/</loc>
       </url>
 </urlset>
