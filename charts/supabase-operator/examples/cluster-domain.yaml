@@ -1,0 +1,5 @@
+# Replace lab.local with the DNS domain configured on your cluster.
+manager:
+  args:
+    - --leader-elect
+    - --cluster-domain=lab.local

@@ -1,49 +1,32 @@
----
-hide:
-  - toc
----
+# Getting Started
 
-# Supabase on Kubernetes
+<figure markdown="span">
+![Supabase and Kubernetes](assets/banner.png){ width="41%" }
+</figure>
 
-![Supabase and Kubernetes](assets/light-banner.png#only-light){ loading=lazy }
-![Supabase and Kubernetes](assets/dark-banner.png#only-dark){ loading=lazy }
-{ .project-banner }
+Run Supabase on your own Kubernetes cluster with the Supabase Kubernetes Operator and Helm. You choose where your data lives, how services connect to your network, and when to roll out updates.
 
-Run Supabase in your own Kubernetes cluster. Install the Operator once, then use Helm to create a project for each environment. The Operator manages Postgres, credentials and services as your configuration changes.
+## Deploy Supabase
 
-[How the Operator works :lucide-arrow-right:](architecture.md)
+Install the `supabase-operator` chart once per cluster. Then use the `supabase-project` chart to deploy each project as a separate Helm release.
 
-## Start here
+[Deploy with Helm](quick-start.md) to create your first project and open Supabase Studio.
 
-<div class="home-cards" markdown>
+## How it works
 
--   [:lucide-rocket: Install Supabase](quick-start.md)
-    Deploy the Operator and your first project with Helm.
--   [:lucide-settings-2: Configure your project](configure/access.md)
-    Open Studio, connect an application and set up HTTPS.
--   [:lucide-activity: Prepare for production](operate/production.md)
-    Check capacity, monitoring and backups before going live.
+You can run multiple projects in the same cluster, each in its own namespace. The Operator provisions Postgres by default, generates credentials, and keeps each project's services in sync with its configuration.
 
-</div>
+See [Architecture](reference/architecture.md) for how the Operator manages a project and how its services communicate.
 
-## Explore by service
+## Your responsibilities when self-hosting
 
-<div class="home-cards" markdown>
+- Maintain the cluster and plan for capacity.
+- Secure the deployment and control access.
+- Maintain Postgres.
+- Back up data and test recovery.
+- Monitor service health and availability.
+- Plan and apply software updates.
 
--   [:lucide-database: Database](configure/postgres.md)
-    Check that Postgres is ready and connect with psql.
--   [:lucide-lock-keyhole: Authentication](configure/email.md)
-    Set up email delivery for sign-up confirmations.
--   [:lucide-folder: Storage](configure/volumes.md)
-    Choose a storage class and set volume sizes.
--   [:lucide-zap: Edge Functions](configure/functions.md)
-    Test the sample function and deploy your own.
--   [:lucide-radio: Realtime](configure/data-api.md#check-realtime)
-    Subscribe to changes in your Postgres tables.
--   [:lucide-chart-column: Analytics](configure/analytics.md)
-    Collect project logs and search them in Studio.
+## Support and community
 
-</div>
-
-!!! info "Community support"
-    This project is in early development and its API may change. [Get help from the community](community/help.md).
+Supabase Kubernetes is a community-maintained project in early development. Visit the [GitHub repository](https://github.com/supabase-community/supabase-kubernetes) to contribute or [browse and report issues](https://github.com/supabase-community/supabase-kubernetes/issues).

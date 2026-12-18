@@ -8,60 +8,27 @@ edit_uri = "edit/main/docs/"
 extra_css = ["assets/styles.css"]
 
 nav = [
-  { "Get started" = [
-    { "Overview" = "index.md" },
-    { "How it works" = "architecture.md" },
-    { "Quick start" = "quick-start.md" },
-  ] },
-  { "Configure" = [
-    { "Access your project" = "configure/access.md" },
-    { "Helm configuration" = "configure/helm.md" },
-    { "Networking" = [
-      { "Ingress and HTTPS" = "configure/ingress.md" },
-      { "Public URL and redirects" = "configure/urls.md" },
-    ] },
-    { "Database" = [
-      { "Managed Postgres" = "configure/postgres.md" },
-      { "External Postgres" = "configure/external-database.md" },
-      { "Connection pooling" = "configure/supavisor.md" },
-    ] },
-    { "Authentication" = [
-      { "Email and SMTP" = "configure/email.md" },
-      { "Social login" = "configure/oauth.md" },
-    ] },
-    { "Data API and Realtime" = "configure/data-api.md" },
-    { "Storage" = [
-      { "Persistent volumes" = "configure/volumes.md" },
-      { "S3-compatible storage" = "configure/s3.md" },
-    ] },
-    { "Edge Functions" = [
-      { "Deploy functions" = "configure/functions.md" },
-      { "Git synchronization and cache" = "configure/functions-git.md" },
-    ] },
-    { "Analytics and logs" = "configure/analytics.md" },
-    { "Workload customization" = "configure/workloads.md" },
-  ] },
-  { "Operate" = [
-    { "Production checklist" = "operate/production.md" },
-    { "Monitoring and health checks" = "operate/monitoring.md" },
-    { "Scaling and resources" = "operate/scaling.md" },
-    { "Backups and recovery" = "operate/backups.md" },
-    { "Credential rotation" = "operate/rotation.md" },
-    { "Upgrading" = "operate/upgrading.md" },
-    { "Uninstalling" = "operate/uninstalling.md" },
-    { "Troubleshooting" = "operate/troubleshooting.md" },
+  { "Getting Started" = "index.md" },
+  { "Deploy with Helm" = "quick-start.md" },
+  { "Configuration" = "configuration.md" },
+  { "Guides" = [
+    { "Accessing Postgres" = "guides/accessing-postgres.md" },
+    { "API Keys" = "guides/api-keys.md" },
+    { "Ingress and HTTPS" = "guides/ingress-and-https.md" },
+    { "Update Your Deployment" = "guides/updating.md" },
+    { "Rotate Credentials" = "guides/rotate-credentials.md" },
+    { "Configure Auth" = "guides/configure-auth.md" },
+    { "Run Edge Functions" = "guides/edge-functions.md" },
+    { "Configure S3 Storage" = "guides/s3-storage.md" },
+    { "Use an External Database" = "guides/external-database.md" },
+    { "Troubleshooting" = "guides/troubleshooting.md" },
   ] },
   { "Reference" = [
-    { "Operator Helm chart" = "reference/operator.md" },
-    { "Project Helm chart" = "reference/project.md" },
-    { "Custom resources" = "reference/resources.md" },
-    { "Secrets and credentials" = "reference/secrets.md" },
-    { "Services and ports" = "reference/services.md" },
-    { "Versions and upstream" = "reference/versions.md" },
-  ] },
-  { "Community" = [
-    { "Getting help" = "community/help.md" },
-    { "Contributing" = "community/contributing.md" },
+    { "Architecture" = "reference/architecture.md" },
+    { "Helm" = "reference/helm.md" },
+    { "Custom Resources" = "reference/custom-resources.md" },
+    { "Secrets" = "reference/secrets.md" },
+    { "Services" = "reference/services.md" },
   ] },
 ]
 
@@ -78,14 +45,11 @@ features = [
   "content.code.copy",
   "content.code.select",
   "content.tooltips",
-  "navigation.footer",
   "navigation.instant",
   "navigation.instant.prefetch",
   "navigation.instant.progress",
   "navigation.path",
   "navigation.sections",
-  "navigation.tabs",
-  "navigation.tabs.sticky",
   "navigation.top",
   "navigation.tracking",
   "search.highlight",
@@ -126,7 +90,12 @@ pymdownx.highlight.anchor_linenums = true
 pymdownx.highlight.line_spans = "__span"
 pymdownx.highlight.pygments_lang_class = true
 pymdownx.inlinehilite = {}
-pymdownx.snippets.base_path = ["charts/supabase-project/examples", "docs/includes"]
+pymdownx.snippets.base_path = [
+  "charts/supabase-project/examples",
+  "charts/supabase-operator/examples",
+  "config/samples",
+  "docs/includes",
+]
 pymdownx.snippets.check_paths = true
 pymdownx.snippets.auto_append = ["abbreviations.txt"]
 pymdownx.superfences.custom_fences = [
