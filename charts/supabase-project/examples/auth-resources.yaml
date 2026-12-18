@@ -1,0 +1,12 @@
+auth:
+  pod:
+    spec:
+      containers:
+        - name: auth
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi

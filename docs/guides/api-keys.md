@@ -37,4 +37,6 @@ SUPABASE_SECRET_KEY=$(kubectl -n supabase-project get secret supabase-project-jw
 
 The secret key bypasses RLS. Keep it out of browser bundles, logs, and Helm values. Run `unset SUPABASE_SECRET_KEY` when you're done.
 
+To replace the generated keys, follow [Rotate Credentials](rotate-credentials.md#rotate-api-keys-and-jwt-signing-keys). The publishable key, secret key, and JWT signing keys change together.
+
 See [Secrets](../reference/secrets.md) for the legacy fields and [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys) for the permissions each key grants.

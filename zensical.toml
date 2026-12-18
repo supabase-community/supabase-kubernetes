@@ -16,6 +16,7 @@ nav = [
     { "API Keys" = "guides/api-keys.md" },
     { "Ingress and HTTPS" = "guides/ingress-and-https.md" },
     { "Update Your Deployment" = "guides/updating.md" },
+    { "Rotate Credentials" = "guides/rotate-credentials.md" },
     { "Configure Auth" = "guides/configure-auth.md" },
     { "Run Edge Functions" = "guides/edge-functions.md" },
     { "Configure S3 Storage" = "guides/s3-storage.md" },

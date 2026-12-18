@@ -33,20 +33,39 @@ Choose a database before installation. The default `SingleDatabase` runs one Pos
 
 Keep `project.bootstrap.enable` enabled for a new database. The Operator records completed setup and skips it on subsequent reconciliations. Use `project.bootstrap.pod` to customize the setup Job.
 
-Set `storageClassName` and `resources.requests.storage` under `singleDatabase.storage`, `storage.storage`, and `studio.storage` as needed. Choose the class and access modes when creating the claims. The Operator rejects changes to those fields on existing PVCs.
+Set `storageClassName`, `accessModes`, and `resources.requests.storage` under `singleDatabase.storage`, `storage.storage`, or `studio.storage`. The Operator rejects changes to the storage class or access modes on an existing PVC.
+
+To expand a PVC, check its StorageClass and current capacity.
+
+```bash
+kubectl -n supabase-project get pvc
+kubectl get storageclass
+```
+
+Confirm that `ALLOWVOLUMEEXPANSION` is `true` for the claim's StorageClass and that the storage driver supports expansion. You cannot shrink a volume.
+
+Increase the storage request in `project-values.yaml`. For example, to expand the default Postgres volume from 20 Gi to 40 Gi, set `singleDatabase.storage.resources.requests.storage` to `40Gi`. [Apply the changes](#apply-changes), then run `kubectl -n supabase-project get pvc` again to verify the new capacity.
 
 ### Customize components
 
 Use the component's `enable` flag to include it in the release. Check [component dependencies](reference/custom-resources.md#components) before disabling a service.
 
-- Set `replicas` where supported. Set resource requests and limits on the named container under `pod.spec.containers`.
+- Set `replicas` where supported.
 - Use `config` for environment variables. Reference [Secrets](reference/secrets.md) with `valueFrom.secretKeyRef`.
 - Use `service` to customize Service metadata or networking. Preserve the [ports used internally](reference/services.md).
+
+Set CPU and memory requests and limits on the named container under `pod.spec.containers`. For Auth, merge this example into `project-values.yaml` and adjust the values for your workload.
+
+```yaml title="auth-resources.yaml"
+--8<-- "auth-resources.yaml"
+```
 
 !!! warning "Helm replaces lists"
     Keep all required entries when overriding `config`, `containers`, `volumes`, or `extraObjects`. For example, replacing `extraObjects` removes the default `hello` ConfigMap unless you include it. Update the function mounts in both Edge Runtime and Studio if you remove it.
 
 After Helm combines values, the Operator merges `config` entries with its own environment variables by name, then applies the Pod template overrides. See [Run Edge Functions](guides/edge-functions.md) for an example with volumes and a sidecar.
+
+When data changes in a Secret or ConfigMap referenced by a component's environment variables or volumes, the Operator automatically rolls out new Pods for that component.
 
 ### Enable logs and analytics
 

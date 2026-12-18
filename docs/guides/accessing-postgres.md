@@ -1,20 +1,33 @@
 # Accessing Postgres
 
-Use `psql` and `kubectl port-forward` to query the database from your workstation without exposing Postgres outside the cluster. These commands use the managed database from [Deploy with Helm](../quick-start.md).
+Connect to the managed database from [Deploy with Helm](../quick-start.md) directly or through Supavisor. Both options work from a Pod or from your workstation.
 
 ## Choose a connection
 
-| Connection | Use it for | Service port | Username |
+| Connection | Use it for | Port | Username |
 | --- | --- | --- | --- |
-| Direct | Migrations and backups | Postgres `5432` | `postgres` |
-| Session pooler | Clients that need session state | Supavisor `5432` | `postgres.supabase-project` |
-| Transaction pooler | Short transactions across many clients | Supavisor `6543` | `postgres.supabase-project` |
+| Direct | Migrations and backups | `5432` | `postgres` |
+| Session pooler | Session state such as `LISTEN` or prepared statements | `5432` | `postgres.supabase-project` |
+| Transaction pooler | Short transactions across many clients | `6543` | `postgres.supabase-project` |
+
+In transaction mode, Supavisor can assign a different connection after each transaction. Disable prepared statements in your client and avoid relying on session state between transactions.
 
 Supavisor uses the project name as its tenant ID by default. If you set `POOLER_TENANT_ID` in `supavisor.config`, use that value after `postgres.` in the pooled username.
 
+## Connect from inside the cluster
+
+Set the database to `postgres` and use the port for your connection mode. For a Pod in another namespace, use the full [Service](../reference/services.md#database-connections) DNS name.
+
+- **Direct** connections use `supabase-project-postgres.supabase-project.svc.cluster.local`.
+- **Pooled** connections use `supabase-project-supavisor.supabase-project.svc.cluster.local` for both modes.
+
+In the `supabase-project` namespace, the short names `supabase-project-postgres` and `supabase-project-supavisor` also work. If your cluster uses a [custom DNS domain](../configuration.md#configure-the-operator), replace `cluster.local` with that domain.
+
+Use a dedicated database role with the permissions your application needs. For example, a role named `app` connects as `app` directly or `app.supabase-project` through Supavisor.
+
 ## Connect with psql
 
-1. Forward the [Service](../reference/services.md) for your connection. Leave this terminal open.
+1. On your workstation, forward the Service for your connection. Leave this terminal open.
 
     === "Direct"
 
@@ -59,5 +72,7 @@ Supavisor uses the project name as its tenant ID by default. If you set `POOLER_
         ```
 
 The query should return `postgres` for both columns. Run `unset POSTGRES_PASSWORD` and stop the port-forward with Ctrl+C when you finish.
+
+After [rotating the managed database password](rotate-credentials.md#rotate-the-postgres-password), read the updated Secret and open a fresh Supavisor connection. A direct port-forward can allow a local connection without checking the password.
 
 For application connections, review [connection pooling and limits](https://supabase.com/docs/guides/database/connecting-to-postgres/pooling-and-limits).

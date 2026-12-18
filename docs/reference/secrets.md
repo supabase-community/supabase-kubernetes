@@ -32,7 +32,20 @@ Each of these Secrets exists only when the corresponding resource is in use.
 | `supabase-project-supavisor-auth` | `database-url` | Supavisor's internal connection to `_supabase` |
 | `supabase-project-analytics-auth` | `public-access-token`, `private-access-token`, `url` | Log ingestion, queries, and the Analytics database connection |
 
-The Operator preserves existing generated credentials during normal reconciliation and updates derived database URLs when connection details change. Deleting a Secret can invalidate credentials or make encrypted data inaccessible. Back up Secrets securely alongside your data.
+## Credential lifecycle
+
+The Operator preserves generated credentials during normal reconciliation. It updates the database URLs in the Supavisor and Analytics Secrets when connection details change.
+
+The following resources can regenerate their credentials. See [Rotate Credentials](../guides/rotate-credentials.md) for the procedure and its impact on clients.
+
+| Owner | Secret | What gets replaced |
+| --- | --- | --- |
+| `Envoy` | `supabase-project-envoy-auth` | Studio username and password |
+| `Project` | `supabase-project-jwt` | All API keys and JWT signing material |
+| `SingleDatabase` | `supabase-project-postgres-auth` | Managed Postgres password |
+
+!!! danger "Preserve the project's encryption keys"
+    Keep a secure copy of `supabase-project-keys` alongside your data. Deleting this Secret generates new key material that cannot decrypt data encrypted with the original keys.
 
 ## Secrets you provide
 
