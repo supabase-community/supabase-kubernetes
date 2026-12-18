@@ -14,7 +14,7 @@ func TestFunctionsOwnTheirCORSPolicy(t *testing.T) {
 			if route.Name == "functions-v1-metrics-blocked" {
 				continue
 			}
-			if route.Name == "functions-v1-all" {
+			if route.Name == testFunctionsRouteName {
 				functionRoutes++
 				if !disabled {
 					t.Fatal("Functions must receive preflights and control their own CORS responses")
@@ -80,7 +80,7 @@ func TestFunctionsMetricsAreBlockedBeforeThePublicRoute(t *testing.T) {
 					route.DirectResponse.Status != 404 || route.Route.Cluster != "" {
 					t.Fatalf("expected a local 404 for the metrics path, got %+v", route)
 				}
-			case "functions-v1-all":
+			case testFunctionsRouteName:
 				public = i
 			}
 		}

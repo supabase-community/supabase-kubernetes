@@ -10,7 +10,10 @@ import (
 	"sigs.k8s.io/yaml"
 )
 
-const testAuthCluster = "auth"
+const (
+	testAuthCluster        = "auth"
+	testFunctionsRouteName = "functions-v1-all"
+)
 
 type testRoute struct {
 	Name  string `json:"name"`
@@ -97,7 +100,7 @@ func TestFunctionsTimeouts(t *testing.T) {
 		routes := renderedRoutes(t, envoyTemplateData{FunctionsCluster: envoyCluster{Enabled: enabled}})
 		found := 0
 		for _, route := range routes {
-			if route.Name != "functions-v1-all" {
+			if route.Name != testFunctionsRouteName {
 				continue
 			}
 			found++
