@@ -34,6 +34,14 @@
         },
         {
           "type": "generic",
+          "path": "charts/supabase-operator/README.md"
+        },
+        {
+          "type": "generic",
+          "path": "charts/supabase-project/README.md"
+        },
+        {
+          "type": "generic",
           "path": "docs/includes/chart-version.txt"
         }
       ]
