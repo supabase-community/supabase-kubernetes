@@ -11,7 +11,7 @@ Use the same version for the `supabase-operator` and `supabase-project` charts.
 ```bash
 helm install supabase-operator \
   oci://ghcr.io/supabase-community/charts/supabase-operator \
-  --version 0.8.6 \
+  --version 0.8.7 \
   --namespace supabase-operator --create-namespace \
   --wait --timeout 5m
 ```
