@@ -11,7 +11,7 @@ Install the Supabase Operator first. If it's already installed, set `--version` 
 ```bash
 helm install supabase-project \
   oci://ghcr.io/supabase-community/charts/supabase-project \
-  --version 0.8.6 \
+  --version 0.8.7 \
   --namespace supabase-project --create-namespace
 ```
 
