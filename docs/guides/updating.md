@@ -24,6 +24,13 @@ helm show values oci://ghcr.io/supabase-community/charts/supabase-project \
   --version "$SUPABASE_VERSION"
 ```
 
+## Check compatibility with the updated service images
+
+This image set follows [Supabase self-hosted 0.8.7](https://github.com/supabase/supabase/pull/55642). Review these changes before upgrading the Operator, because it can roll out the new images before you upgrade the project chart:
+
+- **Edge Functions:** Edge Runtime v1.82.0 removes the built-in ONNX backend used by `@huggingface/transformers` and the `caches` global. Update affected functions and test them before upgrading. `Supabase.ai.Session` is not affected. If you override the managed Functions router, reconcile it with the new runtime's worker error codes.
+- **Storage:** The new Storage image re-enables row-level security on its own tables if you disabled it. Before upgrading, review policies for affected tables and verify that expected operations still work for `anon` and `authenticated` in a test project.
+
 ## Upgrade the Operator
 
 The commands below assume you saved all overrides in `operator-values.yaml` and `project-values.yaml`. Omit the corresponding `-f` option for a release installed with defaults.
