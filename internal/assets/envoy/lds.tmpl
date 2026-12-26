@@ -15,6 +15,8 @@ resources:
               '@type': >-
                 type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
               stat_prefix: ingress_http
+              # Keep active responses open; close streams after five minutes without data.
+              stream_idle_timeout: 300s
               normalize_path: true
               merge_slashes: true
               path_with_escaped_slashes_action: REJECT_REQUEST
@@ -62,7 +64,7 @@ resources:
                         route:
                           cluster: auth
                           prefix_rewrite: /verify
-                          timeout: 30s
+                          timeout: 0s
                         request_headers_to_add:
                           - header:
                               key: X-Forwarded-Prefix
@@ -91,7 +93,7 @@ resources:
                         route:
                           cluster: auth
                           prefix_rewrite: /callback
-                          timeout: 30s
+                          timeout: 0s
                         request_headers_to_add:
                           - header:
                               key: X-Forwarded-Prefix
@@ -120,7 +122,7 @@ resources:
                         route:
                           cluster: auth
                           prefix_rewrite: /authorize
-                          timeout: 30s
+                          timeout: 0s
                         request_headers_to_add:
                           - header:
                               key: X-Forwarded-Prefix
@@ -149,7 +151,7 @@ resources:
                         route:
                           cluster: auth
                           prefix_rewrite: /.well-known/jwks.json
-                          timeout: 30s
+                          timeout: 0s
                         request_headers_to_add:
                           - header:
                               key: X-Forwarded-Prefix
@@ -174,14 +176,73 @@ resources:
                                       - any: true
 
                       - match:
-                          prefix: /.well-known/oauth-authorization-server
+                          prefix: /auth/v1/.well-known/oauth-authorization-server
                         route:
                           cluster: auth
-                          timeout: 30s
+                          prefix_rewrite: /.well-known/oauth-authorization-server
+                          timeout: 0s
                         request_headers_to_add:
                           - header:
                               key: X-Forwarded-Prefix
-                              value: /.well-known/oauth-authorization-server
+                              value: /auth/v1/.well-known/oauth-authorization-server
+                            append_action: ADD_IF_ABSENT
+                        typed_per_filter_config:
+                          envoy.filters.http.basic_auth:
+                            '@type': >-
+                              type.googleapis.com/envoy.config.route.v3.FilterConfig
+                            disabled: true
+                          envoy.filters.http.rbac:
+                            '@type': >-
+                              type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBACPerRoute
+                            rbac:
+                              rules:
+                                action: ALLOW
+                                policies:
+                                  allow_all:
+                                    permissions:
+                                      - any: true
+                                    principals:
+                                      - any: true
+
+                      - match:
+                          prefix: /auth/v1/.well-known/openid-configuration
+                        route:
+                          cluster: auth
+                          prefix_rewrite: /.well-known/openid-configuration
+                          timeout: 0s
+                        request_headers_to_add:
+                          - header:
+                              key: X-Forwarded-Prefix
+                              value: /auth/v1/.well-known/openid-configuration
+                            append_action: ADD_IF_ABSENT
+                        typed_per_filter_config:
+                          envoy.filters.http.basic_auth:
+                            '@type': >-
+                              type.googleapis.com/envoy.config.route.v3.FilterConfig
+                            disabled: true
+                          envoy.filters.http.rbac:
+                            '@type': >-
+                              type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBACPerRoute
+                            rbac:
+                              rules:
+                                action: ALLOW
+                                policies:
+                                  allow_all:
+                                    permissions:
+                                      - any: true
+                                    principals:
+                                      - any: true
+
+                      - match:
+                          path: /.well-known/oauth-authorization-server/auth/v1
+                        route:
+                          cluster: auth
+                          prefix_rewrite: /.well-known/oauth-authorization-server
+                          timeout: 0s
+                        request_headers_to_add:
+                          - header:
+                              key: X-Forwarded-Prefix
+                              value: /.well-known/oauth-authorization-server/auth/v1
                             append_action: ADD_IF_ABSENT
                         typed_per_filter_config:
                           envoy.filters.http.basic_auth:
@@ -206,7 +267,7 @@ resources:
                         route:
                           cluster: auth
                           prefix_rewrite: /sso/saml/acs
-                          timeout: 30s
+                          timeout: 0s
                         request_headers_to_add:
                           - header:
                               key: X-Forwarded-Prefix
@@ -235,7 +296,7 @@ resources:
                         route:
                           cluster: auth
                           prefix_rewrite: /sso/saml/metadata
-                          timeout: 30s
+                          timeout: 0s
                         request_headers_to_add:
                           - header:
                               key: X-Forwarded-Prefix
@@ -259,21 +320,118 @@ resources:
                                     principals:
                                       - any: true
 
+                      # OAuth 2.1 server endpoints that third-party clients call
+                      # without an API key. The consent endpoints
+                      # (/oauth/authorizations/...) stay on the protected route.
+                      # The Lua filters are off so the request reaches Auth as
+                      # sent: a client's `Authorization: Basic` credentials must
+                      # not be replaced with the apikey.
+                      - name: auth-v1-open-oauth
+                        match:
+                          safe_regex:
+                            regex: /auth/v1/oauth/(authorize|clients/register|token|userinfo)
+                        route:
+                          cluster: auth
+                          regex_rewrite:
+                            pattern:
+                              regex: ^/auth/v1/
+                            substitution: /
+                          timeout: 0s
+                        request_headers_to_add:
+                          - header:
+                              key: X-Forwarded-Prefix
+                              value: /auth/v1/
+                            append_action: ADD_IF_ABSENT
+                        typed_per_filter_config:
+                          envoy.filters.http.basic_auth:
+                            '@type': >-
+                              type.googleapis.com/envoy.config.route.v3.FilterConfig
+                            disabled: true
+                          envoy.filters.http.lua:
+                            '@type': >-
+                              type.googleapis.com/envoy.extensions.filters.http.lua.v3.LuaPerRoute
+                            disabled: true
+                          envoy.filters.http.rbac:
+                            '@type': >-
+                              type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBACPerRoute
+                            rbac:
+                              rules:
+                                action: ALLOW
+                                policies:
+                                  allow_all:
+                                    permissions:
+                                      - any: true
+                                    principals:
+                                      - any: true
+
 {{- end }}
 {{- if .FunctionsCluster.Enabled }}
+                      - name: functions-v1-metrics-blocked
+                        match:
+                          path: /functions/v1/_internal/metrics
+                        direct_response:
+                          status: 404
+                          body:
+                            inline_string: '{"code":"NOT_FOUND","message":"Requested function was not found"}'
+                        response_headers_to_add:
+                          - header:
+                              key: Content-Type
+                              value: application/json
+                            append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                          - header:
+                              key: sb-error-code
+                              value: NOT_FOUND
+                          - header:
+                              key: Access-Control-Allow-Origin
+                              value: '*'
+                          - header:
+                              key: Access-Control-Allow-Headers
+                              value: authorization, x-client-info, apikey
+                          - header:
+                              key: Access-Control-Expose-Headers
+                              value: sb-error-code
+                          - header:
+                              key: Content-Security-Policy
+                              value: "default-src 'none'; media-src 'self'; style-src 'unsafe-inline'; sandbox"
+                        typed_per_filter_config:
+                          envoy.filters.http.cors:
+                            '@type': >-
+                              type.googleapis.com/envoy.config.route.v3.FilterConfig
+                            disabled: true
+                          envoy.filters.http.basic_auth:
+                            '@type': >-
+                              type.googleapis.com/envoy.config.route.v3.FilterConfig
+                            disabled: true
+                          envoy.filters.http.lua:
+                            '@type': >-
+                              type.googleapis.com/envoy.extensions.filters.http.lua.v3.LuaPerRoute
+                            disabled: true
+                          envoy.filters.http.rbac:
+                            '@type': >-
+                              type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBACPerRoute
+
                       - name: functions-v1-all
                         match:
                           prefix: /functions/v1/
                         route:
                           cluster: functions
                           prefix_rewrite: /
-                          timeout: 150s
+                          # Allow the runtime's 400s wall clock to expire first.
+                          timeout: 410s
+                          # Functions retain their own inactivity limit.
+                          idle_timeout: 160s
                         request_headers_to_add:
                           - header:
                               key: X-Forwarded-Prefix
                               value: /functions/v1/
                             append_action: ADD_IF_ABSENT
                         typed_per_filter_config:
+                          # Functions handle CORS themselves, as on the platform:
+                          # preflights reach the function, responses pass unchanged.
+                          envoy.filters.http.cors:
+                            '@type': >-
+                              type.googleapis.com/envoy.config.route.v3.FilterConfig
+                            disabled: true
                           envoy.filters.http.basic_auth:
                             '@type': >-
                               type.googleapis.com/envoy.config.route.v3.FilterConfig
@@ -298,7 +456,7 @@ resources:
                         route:
                           cluster: storage
                           prefix_rewrite: /
-                          timeout: 30s
+                          timeout: 0s
                         request_headers_to_add:
                           - header:
                               key: X-Forwarded-Prefix
@@ -330,7 +488,7 @@ resources:
                         route:
                           cluster: auth
                           prefix_rewrite: /
-                          timeout: 30s
+                          timeout: 0s
                         request_headers_to_add:
                           - header:
                               key: X-Forwarded-Prefix
@@ -350,7 +508,7 @@ resources:
                         route:
                           cluster: rest
                           prefix_rewrite: /
-                          timeout: 30s
+                          timeout: 0s
                         request_headers_to_add:
                           - header:
                               key: X-Forwarded-Prefix
@@ -385,7 +543,7 @@ resources:
                         route:
                           cluster: rest
                           prefix_rewrite: /
-                          timeout: 30s
+                          timeout: 0s
                         request_headers_to_add:
                           - header:
                               key: X-Forwarded-Prefix
@@ -403,7 +561,7 @@ resources:
                         route:
                           cluster: rest
                           prefix_rewrite: /rpc/graphql
-                          timeout: 30s
+                          timeout: 0s
                         request_headers_to_add:
                           - header:
                               key: X-Forwarded-Prefix
@@ -426,7 +584,7 @@ resources:
                           prefix: /realtime/v1/api/openapi
                         route:
                           cluster: realtime
-                          timeout: 30s
+                          timeout: 0s
                         request_headers_to_add:
                           - header:
                               key: X-Forwarded-Prefix
@@ -455,7 +613,7 @@ resources:
                           prefix: /realtime/v1/api/tenants
                         route:
                           cluster: realtime
-                          timeout: 30s
+                          timeout: 0s
                         request_headers_to_add:
                           - header:
                               key: X-Forwarded-Prefix
@@ -485,7 +643,7 @@ resources:
                         route:
                           cluster: realtime
                           prefix_rewrite: /api
-                          timeout: 30s
+                          timeout: 0s
                           host_rewrite_literal: {{ .RealtimeHost }}
                         request_headers_to_add:
                           - header:
@@ -504,7 +662,7 @@ resources:
                         route:
                           cluster: realtime
                           prefix_rewrite: /socket/
-                          timeout: 30s
+                          timeout: 0s
                           host_rewrite_literal: {{ .RealtimeHost }}
                         request_headers_to_add:
                           - header:
@@ -525,7 +683,7 @@ resources:
                         route:
                           cluster: meta
                           prefix_rewrite: /
-                          timeout: 30s
+                          timeout: 0s
                         request_headers_to_add:
                           - header:
                               key: X-Forwarded-Prefix
@@ -554,13 +712,17 @@ resources:
                           prefix: /api/mcp
                         route:
                           cluster: studio
-                          timeout: 30s
+                          timeout: 0s
                         request_headers_to_add:
                           - header:
                               key: X-Forwarded-Prefix
                               value: /api/mcp
                             append_action: ADD_IF_ABSENT
                         typed_per_filter_config:
+                          envoy.filters.http.cors:
+                            '@type': >-
+                              type.googleapis.com/envoy.config.route.v3.FilterConfig
+                            disabled: true
                           envoy.filters.http.basic_auth:
                             '@type': >-
                               type.googleapis.com/envoy.config.route.v3.FilterConfig
@@ -583,13 +745,17 @@ resources:
                         route:
                           cluster: studio
                           prefix_rewrite: /api/mcp
-                          timeout: 30s
+                          timeout: 0s
                         request_headers_to_add:
                           - header:
                               key: X-Forwarded-Prefix
                               value: /mcp
                             append_action: ADD_IF_ABSENT
                         typed_per_filter_config:
+                          envoy.filters.http.cors:
+                            '@type': >-
+                              type.googleapis.com/envoy.config.route.v3.FilterConfig
+                            disabled: true
                           envoy.filters.http.basic_auth:
                             '@type': >-
                               type.googleapis.com/envoy.config.route.v3.FilterConfig
@@ -630,7 +796,7 @@ resources:
                           prefix: /
                         route:
                           cluster: studio
-                          timeout: 30s
+                          timeout: 0s
                         request_headers_to_remove:
                           - authorization
                         request_headers_to_add:
@@ -639,6 +805,10 @@ resources:
                               value: /
                             append_action: ADD_IF_ABSENT
                         typed_per_filter_config:
+                          envoy.filters.http.cors:
+                            '@type': >-
+                              type.googleapis.com/envoy.config.route.v3.FilterConfig
+                            disabled: true
                           envoy.filters.http.rbac:
                             '@type': >-
                               type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBACPerRoute
@@ -1017,11 +1187,11 @@ resources:
                           return false
                         end
 
-                        if string.sub(auth_header, 1, 7) ~= "Bearer " then
+                        if string.lower(string.sub(auth_header, 1, 7)) ~= "bearer " then
                           return false
                         end
 
-                        return string.sub(auth_header, 1, 10) ~= "Bearer sb_"
+                        return string.sub(auth_header, 8, 10) ~= "sb_"
                       end
 
                       local function format_authorization(value)
@@ -1055,6 +1225,150 @@ resources:
                         if authorization_value ~= nil then
                           headers:replace("authorization", authorization_value)
                         end
+                      end
+
+                # Functions: mirror the platform behavior. Translate opaque sb_
+                # keys to the pre-signed internal asymmetric JWT and inject it as a
+                # raw `sb-api-key` header (no Bearer prefix), leaving Authorization
+                # untouched. The apikey is read from the header only (+ an
+                # Authorization `Bearer sb_` fallback) - no query-string source.
+                # Strips any client-supplied sb-api-key (anti-spoof). Returns 401 only
+                # for an sb_-prefixed key that is invalid/unregistered, or an
+                # apikey-vs-bearer sb_ conflict; any non-sb_ value (legacy/user/
+                # third-party JWT, or anything else) passes through to the runtime.
+                - name: envoy.filters.http.lua
+                  typed_config:
+                    '@type': >-
+                      type.googleapis.com/envoy.extensions.filters.http.lua.v3.Lua
+                    inline_code: |
+                      local FUNCTIONS_ROUTE = "functions-v1-all"
+                      local FUNCTIONS_PREFIX = "/functions/v1/"
+                      local PUBLISHABLE_KEY = "${SUPABASE_PUBLISHABLE_KEY}"
+                      local SECRET_KEY = "${SUPABASE_SECRET_KEY}"
+                      local ANON_JWT = "${ANON_KEY_ASYMMETRIC}"
+                      local SERVICE_ROLE_JWT = "${SERVICE_ROLE_KEY_ASYMMETRIC}"
+                      local TRANSLATION_ENABLED = SECRET_KEY ~= "" and PUBLISHABLE_KEY ~= "" and SERVICE_ROLE_JWT ~= "" and ANON_JWT ~= ""
+
+                      local function is_functions_request(request_handle, headers)
+                        if request_handle:streamInfo():routeName() == FUNCTIONS_ROUTE then
+                          return true
+                        end
+
+                        local path = headers:get(":path")
+                        if path == nil then
+                          return false
+                        end
+
+                        return string.sub(path, 1, string.len(FUNCTIONS_PREFIX)) == FUNCTIONS_PREFIX
+                      end
+
+                      local function bearer_token(auth)
+                        if auth == nil then
+                          return nil
+                        end
+
+                        return string.match(auth, "^[Bb]earer%s+(.+)$")
+                      end
+
+                      -- Gateway CORS is off on this route, so this error carries
+                      -- its own CORS header and stays readable by browsers.
+                      local function unauthorized(request_handle, message)
+                        request_handle:respond(
+                          {
+                            [":status"] = "401",
+                            ["content-type"] = "text/plain",
+                            ["access-control-allow-origin"] = "*",
+                          },
+                          message
+                        )
+                      end
+
+                      function envoy_on_request(request_handle)
+                        local headers = request_handle:headers()
+                        if not is_functions_request(request_handle, headers) then
+                          return
+                        end
+
+                        -- Strip any client-supplied sb-api-key (anti-spoof).
+                        headers:remove("sb-api-key")
+
+                        -- No opaque keys configured: nothing to translate, pass through.
+                        if not TRANSLATION_ENABLED then
+                          return
+                        end
+
+                        local apikey = headers:get("apikey")
+                        local bearer = bearer_token(headers:get("authorization"))
+
+                        -- No key at all: pass through (verify_jwt:false / unauthenticated).
+                        if (apikey == nil or apikey == "") and (bearer == nil or bearer == "") then
+                          return
+                        end
+
+                        -- Conflict: bearer carries an sb_ key that disagrees with apikey.
+                        if bearer ~= nil and string.sub(bearer, 1, 3) == "sb_"
+                           and apikey ~= nil and apikey ~= "" and apikey ~= bearer then
+                          unauthorized(request_handle, "Conflicting API keys")
+                          return
+                        end
+
+                        -- Resolve the key from apikey, else an Authorization `Bearer sb_` fallback.
+                        local key = apikey
+                        if (key == nil or key == "") and bearer ~= nil and string.sub(bearer, 1, 3) == "sb_" then
+                          key = bearer
+                        end
+
+                        -- Non-sb_ value (legacy/user/third-party JWT, or anything else):
+                        -- pass through; the runtime verifies it.
+                        if key == nil or key == "" or string.sub(key, 1, 3) ~= "sb_" then
+                          return
+                        end
+
+                        -- sb_ key: translate publishable/secret, otherwise reject.
+                        if key == SECRET_KEY then
+                          headers:replace("sb-api-key", SERVICE_ROLE_JWT)
+                        elseif key == PUBLISHABLE_KEY then
+                          headers:replace("sb-api-key", ANON_JWT)
+                        else
+                          unauthorized(request_handle, "Invalid API key")
+                        end
+                      end
+
+                # Sandboxes responses on Storage, REST and Functions, since Studio
+                # shares this origin: a document opened from these routes can't run script
+                # or submit forms. Subresources (<img>, fetch, downloads) ignore the policy.
+                # media-src 'self' lets the browser's player load audio and video opened
+                # directly, and style-src 'unsafe-inline' keeps inline styles in SVG files.
+                - name: envoy.filters.http.lua
+                  typed_config:
+                    '@type': >-
+                      type.googleapis.com/envoy.extensions.filters.http.lua.v3.Lua
+                    inline_code: |
+                      local NAMESPACE = "supabase.sandbox"
+
+                      local function in_scope(path)
+                        return path:sub(1, 12) == "/storage/v1/"
+                          or path:sub(1, 9) == "/rest/v1/"
+                          or path:sub(1, 14) == "/functions/v1/"
+                      end
+
+                      function envoy_on_request(request_handle)
+                        local headers = request_handle:headers()
+                        local path = (headers:get(":path") or ""):match("^[^?#]*")
+                        if in_scope(path) then
+                          request_handle:streamInfo():dynamicMetadata():set(NAMESPACE, "in_scope", true)
+                        end
+                      end
+
+                      function envoy_on_response(response_handle)
+                        if response_handle:streamInfo():dynamicMetadata():get(NAMESPACE) == nil then
+                          return
+                        end
+
+                        response_handle:headers():replace(
+                          "content-security-policy",
+                          "default-src 'none'; media-src 'self'; style-src 'unsafe-inline'; sandbox"
+                        )
                       end
 
                 - name: envoy.filters.http.rbac

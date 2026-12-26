@@ -106,3 +106,28 @@ certManager:
 ##
 prometheus:
   enable: false
+
+## Additional Kubernetes resources, created/deleted with this Helm release.
+## Accepts a list or map of YAML manifest strings, evaluated with Helm tpl.
+## Example (list):
+## extraObjects:
+##   - |
+##     apiVersion: v1
+##     kind: ConfigMap
+##     metadata:
+##       name: {{ include "supabase-operator.fullname" . }}-extra
+##       namespace: {{ .Release.Namespace }}
+##     data:
+##       key: value
+## Example (map):
+## extraObjects:
+##   myConfigMap: |
+##     apiVersion: v1
+##     kind: ConfigMap
+##     metadata:
+##       name: {{ include "supabase-operator.fullname" . }}-extra
+##       namespace: {{ .Release.Namespace }}
+##     data:
+##       key: value
+##
+extraObjects: []

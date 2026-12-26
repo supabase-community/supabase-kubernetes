@@ -18,8 +18,6 @@ storage:
       value: stub
     - name: GLOBAL_S3_ENDPOINT
       value: http://127.0.0.1:9000
-    - name: GLOBAL_S3_PROTOCOL
-      value: http
     - name: GLOBAL_S3_FORCE_PATH_STYLE
       value: "true"
     - name: REGION
@@ -40,7 +38,7 @@ storage:
         # A native sidecar init container keeps RustFS running for the lifetime
         # of the Pod while allowing the next init container to create its bucket.
         - name: rustfs
-          image: rustfs/rustfs:v1.0.0-rc.5
+          image: rustfs/rustfs:1.0.6
           restartPolicy: Always
           ports:
             - name: s3
@@ -95,7 +93,7 @@ storage:
               mountPath: /data
               subPath: rustfs-data
         - name: rustfs-createbucket
-          image: rustfs/rc:v0.1.29
+          image: rustfs/rc
           command:
             - /bin/sh
             - -ec

@@ -3,7 +3,6 @@ package storage
 import (
 	"github.com/supabase-community/supabase-kubernetes/internal/defaults"
 	projectdefaults "github.com/supabase-community/supabase-kubernetes/internal/defaults/project"
-	restdefaults "github.com/supabase-community/supabase-kubernetes/internal/defaults/rest"
 )
 
 type ResourceContext = defaults.Context
@@ -25,10 +24,8 @@ func StorageSelectorLabels(ctx *ResourceContext) map[string]string {
 }
 
 var JWTSecretName = projectdefaults.JWTSecretName
-var RestServiceName = restdefaults.RestServiceName
 
 const (
-	DefaultRestPort     = restdefaults.DefaultRestPort
 	JWTSecretAnonKey    = projectdefaults.JWTSecretAnonKey
 	JWTSecretServiceKey = projectdefaults.JWTSecretServiceKey
 	JWTSecretKey        = projectdefaults.JWTSecretKey

@@ -9,7 +9,6 @@ labels:
 
 resources:
   - singledatabase.yaml
-  - migration.yaml
   - project.yaml
   - auth.yaml
   - rest.yaml
@@ -20,3 +19,5 @@ resources:
   - studio.yaml
   - envoy.yaml
   - edgeruntime.yaml
+  - vector.yaml
+  - analytics.yaml

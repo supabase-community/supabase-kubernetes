@@ -1,0 +1,7 @@
+{{- range .Values.extraObjects }}
+{{- $manifest := tpl . $ | trim }}
+{{- if $manifest }}
+---
+{{ $manifest }}
+{{- end }}
+{{- end }}

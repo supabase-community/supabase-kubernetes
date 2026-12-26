@@ -2,7 +2,7 @@
 # This file is used to track the info used to scaffold your project
 # and allow the plugins properly work.
 # More info: https://book.kubebuilder.io/reference/project-config.html
-cliVersion: 4.13.1
+cliVersion: 4.15.0
 domain: supabase.io
 layout:
 - go.kubebuilder.io/v4
@@ -20,15 +20,6 @@ resources:
   domain: supabase.io
   group: core
   kind: SingleDatabase
-  path: github.com/supabase-community/supabase-kubernetes/api/v1alpha1
-  version: v1alpha1
-- api:
-    crdVersion: v1
-    namespaced: true
-  controller: true
-  domain: supabase.io
-  group: core
-  kind: Migration
   path: github.com/supabase-community/supabase-kubernetes/api/v1alpha1
   version: v1alpha1
 - api:
@@ -119,6 +110,33 @@ resources:
   domain: supabase.io
   group: core
   kind: Supavisor
+  path: github.com/supabase-community/supabase-kubernetes/api/v1alpha1
+  version: v1alpha1
+- api:
+    crdVersion: v1
+    namespaced: true
+  controller: true
+  domain: supabase.io
+  group: core
+  kind: Analytics
+  path: github.com/supabase-community/supabase-kubernetes/api/v1alpha1
+  version: v1alpha1
+- api:
+    crdVersion: v1
+    namespaced: true
+  controller: true
+  domain: supabase.io
+  group: core
+  kind: Vector
+  path: github.com/supabase-community/supabase-kubernetes/api/v1alpha1
+  version: v1alpha1
+- api:
+    crdVersion: v1
+    namespaced: true
+  controller: true
+  domain: supabase.io
+  group: core
+  kind: ExternalDatabase
   path: github.com/supabase-community/supabase-kubernetes/api/v1alpha1
   version: v1alpha1
 version: "3"

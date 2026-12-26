@@ -21,19 +21,41 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-// ProjectMigrationsSpec defines the initial database migration configuration.
-type ProjectMigrationsSpec struct {
-	// Enable controls whether the Project creates its initial Migration.
-	// When omitted, the initial Migration is enabled.
+// ProjectBootstrapSpec defines the database bootstrap configuration.
+type ProjectBootstrapSpec struct {
+	// Enable controls whether the Project initializes the database.
+	// When omitted, bootstrap is enabled.
 	// +optional
 	// +kubebuilder:default=true
 	Enable *bool `json:"enable,omitempty"`
 
-	// Pod overlays the Pod template used by the initial Migration.
+	// Pod overlays the Pod template used by the bootstrap Job.
 	// +optional
 	// +kubebuilder:pruning:PreserveUnknownFields
 	// +kubebuilder:validation:Schemaless
 	Pod *corev1.PodTemplateSpec `json:"pod,omitempty"`
+}
+
+// ProjectPostgRESTSpec configures PostgREST settings shared by Rest and Studio.
+// Each component's Config and Pod overlay can override these settings locally.
+type ProjectPostgRESTSpec struct {
+	// Schemas lists the database schemas exposed by PostgREST, separated by commas.
+	// +optional
+	// +kubebuilder:default="public,graphql_public"
+	// +kubebuilder:validation:MinLength=1
+	Schemas *string `json:"schemas,omitempty"`
+
+	// MaxRows limits the number of rows returned by PostgREST.
+	// +optional
+	// +kubebuilder:default=1000
+	// +kubebuilder:validation:Minimum=1
+	MaxRows *int64 `json:"maxRows,omitempty"`
+
+	// ExtraSearchPath lists additional schemas in the search path, separated by commas.
+	// An explicit empty string disables the additional search path.
+	// +optional
+	// +kubebuilder:default="public"
+	ExtraSearchPath *string `json:"extraSearchPath,omitempty"`
 }
 
 // ProjectSpec defines the desired state of Project.
@@ -53,9 +75,13 @@ type ProjectSpec struct {
 	// +kubebuilder:validation:Required
 	DatabaseRef DatabaseRef `json:"databaseRef"`
 
-	// Migrations configures the initial database Migration managed by the Project.
+	// Bootstrap configures one-time database initialization.
 	// +optional
-	Migrations *ProjectMigrationsSpec `json:"migrations,omitempty"`
+	Bootstrap *ProjectBootstrapSpec `json:"bootstrap,omitempty"`
+
+	// PostgREST configures shared defaults for Rest and Studio.
+	// +optional
+	PostgREST *ProjectPostgRESTSpec `json:"postgrest,omitempty"`
 }
 
 // ProjectStatus defines the observed state of Project.
@@ -65,6 +91,10 @@ type ProjectStatus struct {
 	// +listMapKey=type
 	// +optional
 	Conditions []metav1.Condition `json:"conditions,omitempty"`
+
+	// BootstrapTarget identifies the database last bootstrapped by this Project.
+	// +optional
+	BootstrapTarget string `json:"bootstrapTarget,omitempty"`
 
 	// JWTSyncHash is the hash of the JWT configuration last successfully applied by the sync job.
 	// +optional

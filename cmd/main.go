@@ -36,11 +36,12 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/webhook"
 
 	supabasev1alpha1 "github.com/supabase-community/supabase-kubernetes/api/v1alpha1"
+	analyticscontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/analytics"
 	authcontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/auth"
 	edgeruntimecontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/edgeruntime"
 	envoycontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/envoy"
+	externaldatabasecontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/externaldatabase"
 	metacontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/meta"
-	migrationcontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/migration"
 	projectcontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/project"
 	realtimecontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/realtime"
 	restcontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/rest"
@@ -48,6 +49,7 @@ import (
 	storagecontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/storage"
 	studiocontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/studio"
 	supavisorcontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/supavisor"
+	vectorcontroller "github.com/supabase-community/supabase-kubernetes/internal/controller/vector"
 	"github.com/supabase-community/supabase-kubernetes/internal/helper"
 	// +kubebuilder:scaffold:imports
 )
@@ -233,15 +235,6 @@ func main() {
 		setupLog.Error(err, "Failed to create controller", "controller", "SingleDatabase")
 		os.Exit(1)
 	}
-	if err := (&migrationcontroller.Reconciler{
-		Client:          mgr.GetClient(),
-		Scheme:          mgr.GetScheme(),
-		Recorder:        mgr.GetEventRecorder("migration"),
-		RequeueInterval: 10 * time.Second,
-	}).SetupWithManager(mgr); err != nil {
-		setupLog.Error(err, "Failed to create controller", "controller", "Migration")
-		os.Exit(1)
-	}
 	if err := (&authcontroller.Reconciler{
 		Client: mgr.GetClient(),
 		Scheme: mgr.GetScheme(),
@@ -303,6 +296,27 @@ func main() {
 		Scheme: mgr.GetScheme(),
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "Failed to create controller", "controller", "Supavisor")
+		os.Exit(1)
+	}
+	if err := (&analyticscontroller.Reconciler{
+		Client: mgr.GetClient(),
+		Scheme: mgr.GetScheme(),
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "Failed to create controller", "controller", "Analytics")
+		os.Exit(1)
+	}
+	if err := (&vectorcontroller.Reconciler{
+		Client: mgr.GetClient(),
+		Scheme: mgr.GetScheme(),
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "Failed to create controller", "controller", "Vector")
+		os.Exit(1)
+	}
+	if err := (&externaldatabasecontroller.Reconciler{
+		Client: mgr.GetClient(),
+		Scheme: mgr.GetScheme(),
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "Failed to create controller", "controller", "ExternalDatabase")
 		os.Exit(1)
 	}
 	// +kubebuilder:scaffold:builder

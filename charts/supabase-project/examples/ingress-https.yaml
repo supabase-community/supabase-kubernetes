@@ -1,0 +1,11 @@
+project:
+  publicUrl: https://supabase.example.com
+
+ingress:
+  enable: true
+  className: traefik
+  host: supabase.example.com
+  tls:
+    - hosts:
+        - supabase.example.com
+      secretName: supabase-tls

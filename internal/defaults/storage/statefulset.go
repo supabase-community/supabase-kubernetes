@@ -44,7 +44,10 @@ func StorageStatefulSet(project *ResourceContext, db *supabasev1alpha1.ResolvedD
 
 	template, err := helper.Overlay(corev1.PodTemplateSpec{
 		ObjectMeta: metav1.ObjectMeta{Labels: StorageLabels(project)},
-		Spec:       corev1.PodSpec{Containers: []corev1.Container{buildStorageContainer(project, db)}, Volumes: []corev1.Volume{buildStorageVolume(project)}},
+		Spec: corev1.PodSpec{
+			Containers: []corev1.Container{buildStorageContainer(project, db), buildImgproxyContainer()},
+			Volumes:    []corev1.Volume{buildStorageVolume(project)},
+		},
 	}, project.Spec.Storage.Pod)
 	if err != nil {
 		return nil, err
@@ -169,11 +172,6 @@ func buildStorageEnvVars(project *ResourceContext, db *supabasev1alpha1.Resolved
 	env := []corev1.EnvVar{
 		helper.EnvVarFromSecret("ANON_KEY", jwtSecret, JWTSecretAnonKey),
 		helper.EnvVarFromSecret("SERVICE_KEY", jwtSecret, JWTSecretServiceKey),
-		helper.EnvVar("POSTGREST_URL", fmt.Sprintf(
-			"http://%s:%d",
-			helper.ServiceFQDN(RestServiceName(project), project.Namespace),
-			DefaultRestPort,
-		)),
 		helper.EnvVarFromSecret("AUTH_JWT_SECRET", jwtSecret, JWTSecretKey),
 		helper.EnvVarFromSecret("JWT_JWKS", jwtSecret, JWTSecretJWKS),
 		helper.EnvVarFromSecret("DB_PASSWORD", db.PasswordRef.Name, db.PasswordRef.Key),
@@ -185,18 +183,55 @@ func buildStorageEnvVars(project *ResourceContext, db *supabasev1alpha1.Resolved
 		)),
 		helper.EnvVar("STORAGE_PUBLIC_URL", project.Spec.PublicURL),
 		helper.EnvVar("REQUEST_ALLOW_X_FORWARDED_PATH", "true"),
-		helper.EnvVar("FILE_SIZE_LIMIT", "52428800"),
+		helper.EnvVar("UPLOAD_SIGNED_URL_EXPIRATION_TIME", "7200"),
 		helper.EnvVar("STORAGE_BACKEND", "file"),
 		helper.EnvVar("GLOBAL_S3_BUCKET", project.Name),
 		helper.EnvVar("FILE_STORAGE_BACKEND_PATH", StorageDataMountPath),
 		helper.EnvVar("TENANT_ID", project.Name),
 		helper.EnvVar("REGION", project.Name),
-		helper.EnvVar("ENABLE_IMAGE_TRANSFORMATION", "false"),
+		helper.EnvVar("ENABLE_IMAGE_TRANSFORMATION", "true"),
+		helper.EnvVar("IMGPROXY_URL", "http://127.0.0.1:5001"),
 		helper.EnvVarFromSecret("S3_PROTOCOL_ACCESS_KEY_ID", storageSecret, StorageSecretAccessKeyID),
 		helper.EnvVarFromSecret("S3_PROTOCOL_ACCESS_KEY_SECRET", storageSecret, StorageSecretAccessKeySecret),
 	}
 
 	return helper.MergeEnvVars(env, project.Spec.Storage.Config)
+}
+
+func buildImgproxyContainer() corev1.Container {
+	return corev1.Container{
+		Name:            "imgproxy",
+		Image:           defaults.DefaultImgproxyImage,
+		ImagePullPolicy: corev1.PullIfNotPresent,
+		Ports: []corev1.ContainerPort{{
+			Name: "http", ContainerPort: 5001, Protocol: corev1.ProtocolTCP,
+		}},
+		Env: []corev1.EnvVar{
+			helper.EnvVar("IMGPROXY_BIND", ":5001"),
+			helper.EnvVar("IMGPROXY_LOCAL_FILESYSTEM_ROOT", "/"),
+			helper.EnvVar("IMGPROXY_USE_ETAG", "false"),
+			helper.EnvVar("IMGPROXY_AUTO_WEBP", "true"),
+			helper.EnvVar("IMGPROXY_JPEG_PROGRESSIVE", "true"),
+			helper.EnvVar("IMGPROXY_FORMAT_QUALITY", "jpeg=80,avif=62,webp=80"),
+			helper.EnvVar("IMGPROXY_MAX_SRC_RESOLUTION", "16.8"),
+			helper.EnvVar("IMGPROXY_MAX_SRC_FILE_SIZE", "52428800"),
+			helper.EnvVar("IMGPROXY_MAX_ANIMATION_FRAMES", "150"),
+		},
+		LivenessProbe:  imgproxyProbe(),
+		ReadinessProbe: imgproxyProbe(),
+		VolumeMounts:   buildStorageVolumeMounts(),
+	}
+}
+
+func imgproxyProbe() *corev1.Probe {
+	return &corev1.Probe{
+		ProbeHandler: corev1.ProbeHandler{
+			Exec: &corev1.ExecAction{Command: []string{"imgproxy", "health"}},
+		},
+		TimeoutSeconds:   5,
+		PeriodSeconds:    5,
+		FailureThreshold: 3,
+	}
 }
 
 // buildStorageVolume returns the Storage data volume specification.

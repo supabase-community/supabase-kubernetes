@@ -30,11 +30,6 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	if err != nil || !proceed {
 		return result, err
 	}
-	related, result, proceed, err := component.RequireDependency(ctx, r.Client, obj, &core.RestList{}, "Rest")
-	if err != nil || !proceed {
-		return result, err
-	}
-	rest := related.(*core.Rest)
 	db, result, proceed, err := component.ResolveDatabase(ctx, r.Client, obj, project)
 	if err != nil || !proceed {
 		return result, err
@@ -43,8 +38,6 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	state.Owner = obj
 	state.Spec.Storage = &obj.Spec
 	state.Names["Storage"] = obj.Name
-	state.Spec.Rest = &rest.Spec
-	state.Names["Rest"] = rest.Name
 	for _, reconcile := range []func(context.Context, *defaults.Context) error{r.reconcileSecret, r.reconcilePVC, r.reconcileService} {
 		if err := reconcile(ctx, state); err != nil {
 			return component.NotReady(ctx, r.Client, obj, "ReconcileFailed", err.Error())
@@ -59,7 +52,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	return component.Ready(ctx, r.Client, obj)
 }
 func (r *Reconciler) SetupWithManager(mgr ctrl.Manager) error {
-	return component.SetupWithManager(mgr, r, component.SetupOptions{Object: &core.Storage{}, NewList: func() client.ObjectList { return &core.StorageList{} }, Owns: []client.Object{&appsv1.StatefulSet{}, &corev1.Service{}, &corev1.Secret{}, &corev1.PersistentVolumeClaim{}}, Related: []component.Object{&core.Rest{}}})
+	return component.SetupWithManager(mgr, r, component.SetupOptions{Object: &core.Storage{}, NewList: func() client.ObjectList { return &core.StorageList{} }, Owns: []client.Object{&appsv1.StatefulSet{}, &corev1.Service{}, &corev1.Secret{}, &corev1.PersistentVolumeClaim{}}})
 }
 
 var _ = fmt.Sprintf

@@ -24,8 +24,6 @@ import (
 	batchv1 "k8s.io/api/batch/v1"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/equality"
-
-	supabasev1alpha1 "github.com/supabase-community/supabase-kubernetes/api/v1alpha1"
 )
 
 // mergeStringMaps returns a new map containing all entries from existing
@@ -350,11 +348,10 @@ func MutateJob() func(existing, desired *batchv1.Job) error {
 	}
 }
 
-// MutateMigration returns a mutateFn that copies Spec and Labels from desired
-// to existing, merging Annotations so that existing entries are preserved.
-func MutateMigration() func(existing, desired *supabasev1alpha1.Migration) error {
-	return func(existing, desired *supabasev1alpha1.Migration) error {
-		existing.Spec = desired.Spec
+func MutateDaemonSet() func(existing, desired *appsv1.DaemonSet) error {
+	return func(existing, desired *appsv1.DaemonSet) error {
+		existing.Spec.Selector = desired.Spec.Selector
+		mergePodTemplateSpec(&existing.Spec.Template, &desired.Spec.Template)
 		existing.Labels = desired.Labels
 		existing.Annotations = mergeStringMaps(existing.Annotations, desired.Annotations)
 		return nil

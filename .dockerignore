@@ -11,10 +11,16 @@
 !go.sum
 
 # Re-include embedded files
-!internal/assets/migrations/*.sql
+!internal/assets/logs/*.tmpl
+!internal/assets/db/*.sql
+!internal/assets/scripts/bootstrap.sql
 !internal/assets/scripts/*.sh
 !internal/assets/pooler/*.exs
 !internal/assets/envoy/*.tmpl
 !internal/assets/envoy/*.sh
 !internal/assets/functions/main/index.ts
+!internal/assets/functions/main/memory-pressure.ts
+!internal/assets/functions/main/logging.ts
+!internal/assets/functions/main/metrics.ts
+!internal/assets/functions/main/events/index.ts
 !internal/assets/functions/deno.jsonc

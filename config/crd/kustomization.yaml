@@ -4,7 +4,6 @@
 resources:
   - bases/core.supabase.io_projects.yaml
   - bases/core.supabase.io_singledatabases.yaml
-  - bases/core.supabase.io_migrations.yaml
   - bases/core.supabase.io_auths.yaml
   - bases/core.supabase.io_rests.yaml
   - bases/core.supabase.io_metas.yaml
@@ -14,6 +13,9 @@ resources:
   - bases/core.supabase.io_envoys.yaml
   - bases/core.supabase.io_edgeruntimes.yaml
   - bases/core.supabase.io_supavisors.yaml
+  - bases/core.supabase.io_analytics.yaml
+  - bases/core.supabase.io_vectors.yaml
+  - bases/core.supabase.io_externaldatabases.yaml
 # +kubebuilder:scaffold:crdkustomizeresource
 
 patches:

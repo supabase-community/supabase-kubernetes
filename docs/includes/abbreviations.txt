@@ -1,0 +1,8 @@
+*[CRD]: Custom Resource Definition
+*[CRDs]: Custom Resource Definitions
+*[PVC]: PersistentVolumeClaim
+*[JWT]: JSON Web Token
+*[GHCR]: GitHub Container Registry
+*[RLS]: Row Level Security
+*[TLS]: Transport Layer Security
+*[SMTP]: Simple Mail Transfer Protocol

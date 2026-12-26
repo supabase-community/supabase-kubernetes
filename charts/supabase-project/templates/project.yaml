@@ -1,3 +1,6 @@
+{{- if hasKey .Values.project "migrations" }}
+{{- fail "project.migrations has been removed. Use project.bootstrap instead." }}
+{{- end }}
 apiVersion: core.supabase.io/v1alpha1
 kind: Project
 metadata:
@@ -6,6 +9,6 @@ metadata:
     {{- include "supabase-project.labels" . | nindent 4 }}
 spec:
   databaseRef:
-    kind: SingleDatabase
+    kind: {{ ternary "ExternalDatabase" "SingleDatabase" .Values.externalDatabase.enable }}
     name: {{ include "supabase-project.fullname" . | quote }}
-  {{- .Values.project | toYaml | nindent 2 }}
+  {{- tpl (.Values.project | toYaml) . | nindent 2 }}

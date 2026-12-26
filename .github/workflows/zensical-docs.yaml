@@ -1,0 +1,113 @@
+name: Docs
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+    inputs:
+      tag:
+        description: Validated release tag (vX.Y.Z)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  ZENSICAL_VERSION: '0.1.6'
+
+jobs:
+  build:
+    name: Build
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: docs-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: python -m pip install "zensical==$ZENSICAL_VERSION"
+      - name: Build documentation
+        run: zensical build --clean --strict
+
+  deploy:
+    name: Deploy
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    env:
+      VERSION: ${{ inputs.tag || 'latest' }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: docs-gh-pages
+      queue: max
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Resolve main after entering the queue, including on retries.
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || 'refs/heads/main' }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Install Zensical and its compatible mike fork
+        run: |
+          python -m pip install "zensical==$ZENSICAL_VERSION" \
+            "mike @ git+https://github.com/squidfunk/mike.git@e9dd7df82f877eaadc2ee07047da36c45f6772ea"
+
+      - name: Stage versioned documentation
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --depth=1 origin gh-pages:gh-pages
+          test "$(git cat-file -s gh-pages:index.yaml)" -gt 0
+
+          if [[ "$VERSION" != latest ]]; then
+            [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            if git cat-file -e "gh-pages:$VERSION/index.html" 2>/dev/null; then
+              echo "Documentation for $VERSION is already published"
+              exit 0
+            fi
+
+            # Freeze source links in the disposable checkout of the release tag.
+            sed -i "s|edit/main/docs/|blob/$VERSION/docs/|; s/content.action.edit/content.action.view/" zensical.toml
+            find docs -name '*.md' -exec sed -i -E \
+              "s#(https://github\.com/supabase-community/supabase-kubernetes/(blob|tree))/main/#\1/$VERSION/#g" {} +
+          fi
+
+          MIKE_DOCS_VERSION="$VERSION" zensical build --clean --strict
+          mike deploy "$VERSION"
+          git cat-file -e "gh-pages:$VERSION/index.html"
+
+      - name: Redirect unversioned URLs to latest
+        if: env.VERSION == 'latest'
+        run: |
+          mike set-default latest
+          git switch gh-pages
+          # Reuse mike's redirect to preserve query strings and anchors.
+          shopt -s globstar
+          for page in latest/*/**/index.html; do
+            target=${page%/index.html}
+            path=${target#latest/}
+            mkdir -p "$path"
+            relative=$(realpath --relative-to="$path" "$target")
+            sed "s|latest/|$relative/|g" index.html > "$path/index.html"
+            git add -- "$path/index.html"
+          done
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: redirect unversioned pages to latest"
+          fi
+
+      - name: Publish documentation to gh-pages
+        run: git push origin gh-pages
+      # Pushes made with GITHUB_TOKEN do not trigger a Pages build.
+      - name: Request a GitHub Pages build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"

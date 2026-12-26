@@ -1,0 +1,17 @@
+.md-logo svg {
+  color: #02ab59;
+}
+
+@media screen and (min-width: 76.25em) {
+  .md-nav--primary .md-nav__item--section {
+    margin-top: 0.8rem;
+  }
+
+  [data-md-color-scheme="default"] .md-nav--primary .md-nav__item--section > .md-nav__link {
+    color: #0b0c0f;
+  }
+
+  [data-md-color-scheme="slate"] .md-nav--primary .md-nav__item--section > .md-nav__link {
+    color: #f1f3f5;
+  }
+}

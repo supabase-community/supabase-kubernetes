@@ -29,3 +29,8 @@ go.work
 # Kubeconfig might contain secrets
 *.kubeconfig
 dist
+
+# Docs
+site
+.venv/
+.cache/

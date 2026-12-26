@@ -27,8 +27,6 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/utils/ptr"
-
-	supabasev1alpha1 "github.com/supabase-community/supabase-kubernetes/api/v1alpha1"
 )
 
 var _ = Describe("Mutate functions", func() {
@@ -441,7 +439,7 @@ var _ = Describe("Mutate functions", func() {
 					Template: corev1.PodTemplateSpec{
 						ObjectMeta: metav1.ObjectMeta{
 							Labels: map[string]string{
-								"app.kubernetes.io/component": "migration",
+								"app.kubernetes.io/component": "bootstrap",
 							},
 						},
 					},
@@ -461,45 +459,7 @@ var _ = Describe("Mutate functions", func() {
 			Expect(existing.Spec.Template.Labels).To(HaveKeyWithValue("job-name", "my-job"))
 			Expect(existing.Spec.Template.Labels).To(HaveKeyWithValue("batch.kubernetes.io/controller-uid", "abc-123"))
 			Expect(existing.Spec.Template.Labels).To(HaveKeyWithValue("batch.kubernetes.io/job-name", "my-job"))
-			Expect(existing.Spec.Template.Labels).To(HaveKeyWithValue("app.kubernetes.io/component", "migration"))
-		})
-	})
-
-	Context("MutateMigration", func() {
-		It("should copy Spec and Labels from desired and merge Annotations", func() {
-			existing := &supabasev1alpha1.Migration{
-				ObjectMeta: metav1.ObjectMeta{
-					Labels:      map[string]string{"old-label": "value"},
-					Annotations: map[string]string{"old-anno": "value", "shared-anno": "existing"},
-				},
-				Spec: supabasev1alpha1.MigrationSpec{
-					DatabaseRef: supabasev1alpha1.DatabaseRef{
-						Kind: "SingleDatabase",
-						Name: "old-db",
-					},
-				},
-			}
-			desired := &supabasev1alpha1.Migration{
-				ObjectMeta: metav1.ObjectMeta{
-					Labels:      map[string]string{"new-label": "value"},
-					Annotations: map[string]string{"new-anno": "value", "shared-anno": "desired"},
-				},
-				Spec: supabasev1alpha1.MigrationSpec{
-					DatabaseRef: supabasev1alpha1.DatabaseRef{
-						Kind: "SingleDatabase",
-						Name: "new-db",
-					},
-				},
-			}
-
-			err := MutateMigration()(existing, desired)
-			Expect(err).NotTo(HaveOccurred())
-			Expect(existing.Spec.DatabaseRef.Name).To(Equal("new-db"))
-			Expect(existing.Labels).To(HaveKeyWithValue("new-label", "value"))
-			Expect(existing.Labels).NotTo(HaveKey("old-label"))
-			Expect(existing.Annotations).To(HaveKeyWithValue("old-anno", "value"))
-			Expect(existing.Annotations).To(HaveKeyWithValue("new-anno", "value"))
-			Expect(existing.Annotations).To(HaveKeyWithValue("shared-anno", "desired"))
+			Expect(existing.Spec.Template.Labels).To(HaveKeyWithValue("app.kubernetes.io/component", "bootstrap"))
 		})
 	})
 

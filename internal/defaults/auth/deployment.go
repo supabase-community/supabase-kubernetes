@@ -19,6 +19,7 @@ package auth
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/supabase-community/supabase-kubernetes/internal/defaults"
 
@@ -162,14 +163,18 @@ func authProbeHandler() corev1.ProbeHandler {
 // buildAuthEnvVars returns the environment variables for the Auth container.
 func buildAuthEnvVars(project *ResourceContext, db *supabasev1alpha1.ResolvedDatabase) []corev1.EnvVar {
 	publicURL := project.Spec.PublicURL
+	authURL := strings.TrimRight(publicURL, "/") + "/auth/v1"
 	auth := project.Spec.Auth
 
 	env := []corev1.EnvVar{
 		helper.EnvVar("GOTRUE_API_HOST", "0.0.0.0"),
 		helper.EnvVar("GOTRUE_API_PORT", strconv.Itoa(int(DefaultAuthPort))),
-		helper.EnvVar("API_EXTERNAL_URL", publicURL),
-		helper.EnvVar("GOTRUE_SITE_URL", publicURL),
+		helper.EnvVar("API_EXTERNAL_URL", authURL),
 		helper.EnvVar("GOTRUE_DB_DRIVER", "postgres"),
+		helper.EnvVar("GOTRUE_DB_MAX_POOL_SIZE", "10"),
+		helper.EnvVar("GOTRUE_DB_MAX_IDLE_POOL_SIZE", "10"),
+		// Retire idle connections promptly so fewer stale connections survive a database restart.
+		helper.EnvVar("GOTRUE_DB_CONN_MAX_IDLE_TIME", "1s"),
 		helper.EnvVarFromSecret("DB_PASSWORD", db.PasswordRef.Name, db.PasswordRef.Key),
 		helper.EnvVar("GOTRUE_DB_DATABASE_URL", fmt.Sprintf(
 			"postgres://supabase_auth_admin:$(DB_PASSWORD)@%s:%s/%s",
@@ -183,7 +188,7 @@ func buildAuthEnvVars(project *ResourceContext, db *supabasev1alpha1.ResolvedDat
 		helper.EnvVar("GOTRUE_JWT_EXP", strconv.Itoa(int(*project.Spec.JWTExpSec))),
 		helper.EnvVarFromSecret("GOTRUE_JWT_SECRET", JWTSecretName(project), JWTSecretKey),
 		helper.EnvVarFromSecret("GOTRUE_JWT_KEYS", JWTSecretName(project), JWTSecretKeys),
-		helper.EnvVar("GOTRUE_JWT_ISSUER", fmt.Sprintf("%s/auth/v1", publicURL)),
+		helper.EnvVar("GOTRUE_JWT_ISSUER", authURL),
 	}
 
 	return helper.MergeEnvVars(env, auth.Config)

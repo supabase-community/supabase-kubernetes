@@ -8,5 +8,5 @@ metadata:
 spec:
   projectRef:
     name: {{ include "supabase-project.fullname" . | quote }}
-  {{- omit .Values.storage "enable" | toYaml | nindent 2 }}
+  {{- tpl (omit .Values.storage "enable" | toYaml) . | nindent 2 }}
 {{- end }}

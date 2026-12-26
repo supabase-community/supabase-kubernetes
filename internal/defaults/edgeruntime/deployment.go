@@ -81,7 +81,7 @@ func buildEdgeRuntimeContainer(project *ResourceContext, db *supabasev1alpha1.Re
 		Name:            "edge-runtime",
 		Image:           functionsImage(project),
 		ImagePullPolicy: functionsImagePullPolicy(project),
-		Args:            []string{"start", "--main-service", RuntimeConfigPath + "/main"},
+		Args:            []string{"start", "--user-worker-request-idle-timeout", "150000", "--main-service", RuntimeConfigPath + "/main", "--event-worker", RuntimeConfigPath + "/main/events"},
 		Env:             buildFunctionsEnvVars(project, db),
 		Ports:           functionsPorts(),
 		Resources:       corev1.ResourceRequirements{},
@@ -92,6 +92,10 @@ func buildEdgeRuntimeContainer(project *ResourceContext, db *supabasev1alpha1.Re
 		// StampInputs rolls the Pod when their contents change.
 		VolumeMounts: []corev1.VolumeMount{
 			{Name: "edge-runtime-config", MountPath: RuntimeConfigPath + "/main/index.ts", SubPath: "index.ts", ReadOnly: true},
+			{Name: "edge-runtime-config", MountPath: RuntimeConfigPath + "/main/memory-pressure.ts", SubPath: "memory-pressure.ts", ReadOnly: true},
+			{Name: "edge-runtime-config", MountPath: RuntimeConfigPath + "/main/metrics.ts", SubPath: "metrics.ts", ReadOnly: true},
+			{Name: "edge-runtime-config", MountPath: RuntimeConfigPath + "/main/logging.ts", SubPath: "logging.ts", ReadOnly: true},
+			{Name: "edge-runtime-config", MountPath: RuntimeConfigPath + "/main/events/index.ts", SubPath: "events-index.ts", ReadOnly: true},
 			{Name: "edge-runtime-config", MountPath: RuntimeConfigPath + "/deno.jsonc", SubPath: "deno.jsonc", ReadOnly: true},
 			{Name: "deno-cache", MountPath: "/root/.cache/deno"},
 		},
@@ -168,7 +172,6 @@ func functionsProbeHandler() corev1.ProbeHandler {
 // buildFunctionsEnvVars returns the environment variables for the EdgeRuntime container.
 func buildFunctionsEnvVars(project *ResourceContext, db *supabasev1alpha1.ResolvedDatabase) []corev1.EnvVar {
 	env := []corev1.EnvVar{
-		helper.EnvVar("VERIFY_JWT", "false"),
 		helper.EnvVarFromSecret("JWT_SECRET", JWTSecretName(project), JWTSecretKey),
 		helper.EnvVarFromSecret("SUPABASE_JWKS", JWTSecretName(project), JWTSecretJWKS),
 		helper.EnvVar("SUPABASE_URL", fmt.Sprintf(

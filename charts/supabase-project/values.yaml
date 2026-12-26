@@ -10,8 +10,12 @@
 ##
 project:
   jwtExpSec: 3600
-  publicUrl: ""
-  migrations:
+  publicUrl: "http://localhost:8000"
+  postgrest:
+    schemas: public,graphql_public
+    maxRows: 1000
+    extraSearchPath: public
+  bootstrap:
     enable: true
     pod: {}
 
@@ -25,9 +29,24 @@ ingress:
   host: ""
   tls: []
 
+## Use an existing compatible database instead of provisioning SingleDatabase.
+## The referenced Secret must already exist in the release namespace.
+## Project bootstrap and synchronization keep their existing behavior.
+##
+externalDatabase:
+  enable: false
+  host: ""
+  port: 5432
+  dbName: "postgres"
+  user: "postgres"
+  passwordRef:
+    name: ""
+    key: "password"
+
 ## SingleDatabase configuration
 ##
 singleDatabase:
+  replicas: 1
   pod: {}
   service: {}
   storage:
@@ -71,14 +90,251 @@ auth:
   replicas: 1
   pod: {}
   service: {}
-  config: []
+  config:
+    # Set these URLs for your deployment.
+    - name: GOTRUE_SITE_URL
+      value: "http://localhost:3000"
+    - name: GOTRUE_URI_ALLOW_LIST
+      value: ""
+    - name: GOTRUE_DISABLE_SIGNUP
+      value: "false"
+
+    # Email authentication
+    - name: GOTRUE_EXTERNAL_EMAIL_ENABLED
+      value: "true"
+    - name: GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED
+      value: "false"
+    - name: GOTRUE_MAILER_AUTOCONFIRM
+      value: "false"
+
+    # SMTP
+    # - name: GOTRUE_SMTP_ADMIN_EMAIL
+    #   value: "admin@example.com"
+    # - name: GOTRUE_SMTP_HOST
+    #   value: "supabase-mail"
+    # - name: GOTRUE_SMTP_PORT
+    #   value: "2500"
+    # Create this Secret in the project namespace with your SMTP credentials.
+    # - name: GOTRUE_SMTP_USER
+    #   valueFrom:
+    #     secretKeyRef:
+    #       name: smtp-credentials
+    #       key: username
+    # - name: GOTRUE_SMTP_PASS
+    #   valueFrom:
+    #     secretKeyRef:
+    #       name: smtp-credentials
+    #       key: password
+    # - name: GOTRUE_SMTP_SENDER_NAME
+    #   value: "fake_sender"
+
+    # Uncomment to use with SMTP
+    # - name: GOTRUE_MAILER_URLPATHS_INVITE
+    #   value: "/auth/v1/verify"
+    # - name: GOTRUE_MAILER_URLPATHS_CONFIRMATION
+    #   value: "/auth/v1/verify"
+    # - name: GOTRUE_MAILER_URLPATHS_RECOVERY
+    #   value: "/auth/v1/verify"
+    # - name: GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE
+    #   value: "/auth/v1/verify"
+
+    # Phone authentication
+    - name: GOTRUE_EXTERNAL_PHONE_ENABLED
+      value: "false"
+    - name: GOTRUE_SMS_AUTOCONFIRM
+      value: "false"
+
+    # Optional: skip nonce validation for Google ID tokens only.
+    # - name: GOTRUE_EXTERNAL_GOOGLE_SKIP_NONCE_CHECK
+    #   value: "true"
+
+    # Optional mail settings
+    # - name: GOTRUE_MAILER_SECURE_EMAIL_CHANGE_ENABLED
+    #   value: "true"
+    # - name: GOTRUE_SMTP_MAX_FREQUENCY
+    #   value: "1s"
+
+    # OAuth 2.1 server (opt-in)
+    # - name: GOTRUE_OAUTH_SERVER_ENABLED
+    #   value: "true"
+    # - name: GOTRUE_OAUTH_SERVER_AUTHORIZATION_PATH
+    #   value: "/oauth/consent"
+    # - name: GOTRUE_OAUTH_SERVER_ALLOW_DYNAMIC_REGISTRATION
+    #   value: "false"
+
+    # OAuth / social sign-in providers
+    # Create the referenced Secrets in the project namespace before enabling these examples.
+    # - name: GOTRUE_EXTERNAL_GOOGLE_ENABLED
+    #   value: "false"
+    # - name: GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID
+    #   valueFrom:
+    #     secretKeyRef:
+    #       name: google-oauth-credentials
+    #       key: client-id
+    # - name: GOTRUE_EXTERNAL_GOOGLE_SECRET
+    #   valueFrom:
+    #     secretKeyRef:
+    #       name: google-oauth-credentials
+    #       key: client-secret
+    # - name: GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI
+    #   value: "http://localhost:8000/auth/v1/callback"
+    # - name: GOTRUE_EXTERNAL_GITHUB_ENABLED
+    #   value: "false"
+    # - name: GOTRUE_EXTERNAL_GITHUB_CLIENT_ID
+    #   valueFrom:
+    #     secretKeyRef:
+    #       name: github-oauth-credentials
+    #       key: client-id
+    # - name: GOTRUE_EXTERNAL_GITHUB_SECRET
+    #   valueFrom:
+    #     secretKeyRef:
+    #       name: github-oauth-credentials
+    #       key: client-secret
+    # - name: GOTRUE_EXTERNAL_GITHUB_REDIRECT_URI
+    #   value: "http://localhost:8000/auth/v1/callback"
+    # - name: GOTRUE_EXTERNAL_AZURE_ENABLED
+    #   value: "false"
+    # - name: GOTRUE_EXTERNAL_AZURE_CLIENT_ID
+    #   valueFrom:
+    #     secretKeyRef:
+    #       name: azure-oauth-credentials
+    #       key: client-id
+    # - name: GOTRUE_EXTERNAL_AZURE_SECRET
+    #   valueFrom:
+    #     secretKeyRef:
+    #       name: azure-oauth-credentials
+    #       key: client-secret
+    # - name: GOTRUE_EXTERNAL_AZURE_REDIRECT_URI
+    #   value: "http://localhost:8000/auth/v1/callback"
+
+    # SMS delivery and Twilio credentials
+    # - name: GOTRUE_SMS_PROVIDER
+    #   value: "twilio"
+    # - name: GOTRUE_SMS_OTP_EXP
+    #   value: "60"
+    # - name: GOTRUE_SMS_OTP_LENGTH
+    #   value: "6"
+    # - name: GOTRUE_SMS_MAX_FREQUENCY
+    #   value: "60s"
+    # - name: GOTRUE_SMS_TEMPLATE
+    #   value: 'Your code is {{ "{{ .Code }}" }}'
+    # - name: GOTRUE_SMS_TWILIO_ACCOUNT_SID
+    #   valueFrom:
+    #     secretKeyRef:
+    #       name: twilio-credentials
+    #       key: account-sid
+    # - name: GOTRUE_SMS_TWILIO_AUTH_TOKEN
+    #   valueFrom:
+    #     secretKeyRef:
+    #       name: twilio-credentials
+    #       key: auth-token
+    # - name: GOTRUE_SMS_TWILIO_MESSAGE_SERVICE_SID
+    #   valueFrom:
+    #     secretKeyRef:
+    #       name: twilio-credentials
+    #       key: message-service-sid
+    # - name: GOTRUE_SMS_TEST_OTP
+    #   valueFrom:
+    #     secretKeyRef:
+    #       name: sms-test-otp
+    #       key: mappings
+
+    # Multi-factor authentication (MFA)
+    # - name: GOTRUE_MFA_TOTP_ENROLL_ENABLED
+    #   value: "true"
+    # - name: GOTRUE_MFA_TOTP_VERIFY_ENABLED
+    #   value: "true"
+    # - name: GOTRUE_MFA_PHONE_ENROLL_ENABLED
+    #   value: "false"
+    # - name: GOTRUE_MFA_PHONE_VERIFY_ENABLED
+    #   value: "false"
+    # - name: GOTRUE_MFA_MAX_ENROLLED_FACTORS
+    #   value: "10"
+
+    # SAML SSO
+    # - name: GOTRUE_SAML_ENABLED
+    #   value: "true"
+    # - name: GOTRUE_SAML_PRIVATE_KEY
+    #   valueFrom:
+    #     secretKeyRef:
+    #       name: saml-credentials
+    #       key: private-key
+    # - name: GOTRUE_SAML_ALLOW_ENCRYPTED_ASSERTIONS
+    #   value: "false"
+    # - name: GOTRUE_SAML_RELAY_STATE_VALIDITY_PERIOD
+    #   value: "2m0s"
+    # ACS requests per client per 5 minutes (default: 15, burst: 30).
+    # Auth applies this limit only when it can identify the client from a
+    # trusted proxy header: the one named in GOTRUE_RATE_LIMIT_HEADER, or
+    # Sb-Forwarded-For when GOTRUE_SECURITY_SB_FORWARDED_FOR_ENABLED is true.
+    # - name: GOTRUE_SAML_RATE_LIMIT_ASSERTION
+    #   value: "15"
+    # - name: GOTRUE_SAML_EXTERNAL_URL
+    #   value: "https://supabase.example.com:8000/auth/v1"
+
+    # Authentication hooks
+    # - name: GOTRUE_HOOK_CUSTOM_ACCESS_TOKEN_ENABLED
+    #   value: "true"
+    # - name: GOTRUE_HOOK_CUSTOM_ACCESS_TOKEN_URI
+    #   value: "pg-functions://postgres/public/custom_access_token_hook"
+    # - name: GOTRUE_HOOK_CUSTOM_ACCESS_TOKEN_SECRETS
+    #   valueFrom:
+    #     secretKeyRef:
+    #       name: auth-hook-secrets
+    #       key: custom-access-token
+    # - name: GOTRUE_HOOK_MFA_VERIFICATION_ATTEMPT_ENABLED
+    #   value: "true"
+    # - name: GOTRUE_HOOK_MFA_VERIFICATION_ATTEMPT_URI
+    #   value: "pg-functions://postgres/public/mfa_verification_attempt"
+    # - name: GOTRUE_HOOK_PASSWORD_VERIFICATION_ATTEMPT_ENABLED
+    #   value: "true"
+    # - name: GOTRUE_HOOK_PASSWORD_VERIFICATION_ATTEMPT_URI
+    #   value: "pg-functions://postgres/public/password_verification_attempt"
+    # - name: GOTRUE_HOOK_SEND_SMS_ENABLED
+    #   value: "false"
+    # - name: GOTRUE_HOOK_SEND_SMS_URI
+    #   value: "pg-functions://postgres/public/custom_access_token_hook"
+    # - name: GOTRUE_HOOK_SEND_SMS_SECRETS
+    #   valueFrom:
+    #     secretKeyRef:
+    #       name: auth-hook-secrets
+    #       key: send-sms
+    # - name: GOTRUE_HOOK_SEND_EMAIL_ENABLED
+    #   value: "false"
+    # - name: GOTRUE_HOOK_SEND_EMAIL_URI
+    #   value: "http://host.docker.internal:54321/functions/v1/email_sender"
+    # - name: GOTRUE_HOOK_SEND_EMAIL_SECRETS
+    #   valueFrom:
+    #     secretKeyRef:
+    #       name: auth-hook-secrets
+    #       key: send-email
 
 ## EdgeRuntime component configuration
 ##
 edgeRuntime:
   enable: true
   replicas: 1
-  pod: {}
+  # Shared container budget; individual function workers are limited to 256 MiB.
+  # Kubernetes may default the memory request to this limit. Set requests explicitly
+  # below if the scheduler should reserve less. Container lists replace chart defaults.
+  pod:
+    spec:
+      volumes: &helloFunctionVolumes
+        - name: hello-function
+          configMap:
+            name: '{{ include "supabase-project.fullname" . }}-hello'
+      containers:
+        - name: edge-runtime
+          resources:
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            # Mount individual files: Edge Runtime cannot resolve ConfigMap symlinks.
+            - &helloFunctionMount
+              name: hello-function
+              mountPath: /home/deno/functions/hello/index.ts
+              subPath: index.ts
+              readOnly: true
   service: {}
   config:
     - name: VERIFY_JWT
@@ -100,7 +356,9 @@ storage:
   replicas: 1
   pod: {}
   service: {}
-  config: []
+  config:
+    - name: FILE_SIZE_LIMIT
+      value: "52428800"
   storage:
     accessModes: [ReadWriteOnce]
     resources:
@@ -113,9 +371,26 @@ storage:
 studio:
   enable: true
   replicas: 1
-  pod: {}
+  pod:
+    spec:
+      volumes: *helloFunctionVolumes
+      containers:
+        - name: studio
+          volumeMounts:
+            - <<: *helloFunctionMount
+              mountPath: /app/edge-functions/hello/index.ts
   service: {}
-  config: []
+  config:
+    - name: DEFAULT_ORGANIZATION_NAME
+      value: "Default Organization"
+    - name: DEFAULT_PROJECT_NAME
+      value: "Default Project"
+    # Create this Secret in the project namespace and uncomment to enable the AI Assistant.
+    # - name: OPENAI_API_KEY
+    #   valueFrom:
+    #     secretKeyRef:
+    #       name: openai-credentials
+    #       key: api-key
   storage:
     accessModes: [ReadWriteOnce]
     resources:
@@ -129,4 +404,110 @@ supavisor:
   enable: true
   pod: {}
   service: {}
+  config:
+    # The operator uses the project name as the tenant ID by default.
+    # Uncomment to use a custom tenant ID.
+    # - name: POOLER_TENANT_ID
+    #   value: "my-tenant-id"
+    - name: POOLER_DEFAULT_POOL_SIZE
+      value: "20"
+    - name: POOLER_MAX_CLIENT_CONN
+      value: "100"
+    - name: DB_POOL_SIZE
+      value: "5"
+
+## Analytics component configuration
+## Disabled by default. Enable to provide log analytics in Studio.
+##
+analytics:
+  enable: false
+  replicas: 1
+  pod: {}
+  service: {}
   config: []
+
+## Vector component configuration
+## Disabled by default. Enable to collect Kubernetes logs; requires analytics.enable=true.
+##
+vector:
+  enable: false
+  pod: {}
+  config: []
+
+## Additional Kubernetes resources, created/deleted with this Helm release.
+## Accepts a list or map of YAML manifest strings, evaluated with Helm tpl.
+## Example (list):
+## extraObjects:
+##   - |
+##     apiVersion: v1
+##     kind: ConfigMap
+##     metadata:
+##       name: {{ include "supabase-project.fullname" . }}-extra
+##       namespace: {{ .Release.Namespace }}
+##     data:
+##       key: value
+## Example (map):
+## extraObjects:
+##   myConfigMap: |
+##     apiVersion: v1
+##     kind: ConfigMap
+##     metadata:
+##       name: {{ include "supabase-project.fullname" . }}-extra
+##       namespace: {{ .Release.Namespace }}
+##     data:
+##       key: value
+## The default hello function is shared by EdgeRuntime and Studio.
+## Lists are replaced when merging values files. If replacing extraObjects or
+## setting it to [], also remove/replace the hello-function volumes and mounts
+## in BOTH edgeRuntime.pod and studio.pod. Keep other desired list entries.
+##
+extraObjects:
+  - |
+    {{- if or .Values.edgeRuntime.enable .Values.studio.enable }}
+    apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: {{ include "supabase-project.fullname" . }}-hello
+      namespace: {{ .Release.Namespace }}
+      labels:
+        {{- include "supabase-project.labels" . | nindent 4 }}
+    data:
+      index.ts: |
+        // Follow this setup guide to integrate the Deno language server with your editor:
+        // https://deno.land/manual/getting_started/setup_your_environment
+        // This enables autocomplete, go to definition, etc.
+
+        // Setup type definitions for built-in Supabase Runtime APIs
+        import "@supabase/functions-js/edge-runtime.d.ts"
+        import { withSupabase } from "@supabase/server"
+
+        // Logs are visible from 'functions' container inspector
+        console.log("Hello from Functions!");
+
+        // This endpoint uses 'publishable' | 'secret' access, apiKey is required.
+        // Use publishable for Client-facing, key-validated endpoints
+        // Use secret for Server-to-server, internal calls
+        export default {
+          fetch: withSupabase({ auth: ["publishable", "secret"] }, async (req, ctx) => {
+            // Called by another service with a secret key
+            // ctx.supabaseAdmin bypasses RLS — use for privileged operations
+            /*
+            if (ctx.authMode === "secret") {
+              const { user_id } = await req.json();
+              const { data } = await ctx.supabaseAdmin.auth.admin.getUserById(user_id);
+
+              return Response.json({
+                email: data?.user?.email,
+              });
+            }
+            */
+
+            return Response.json({ message: "Hello from Edge Functions!" });
+          }),
+        };
+
+        // To invoke:
+        // curl 'http://localhost:<API_GW_HTTP_PORT>/functions/v1/hello' \
+        //   --header 'apiKey: <sb_publishable/sb_secret key>'
+
+    {{- end }}

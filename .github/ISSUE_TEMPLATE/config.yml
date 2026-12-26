@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Supabase Discussions
+    url: https://github.com/supabase/supabase/discussions
+    about: Ask general Supabase questions here. Use the bug report above for operator, chart, or Kubernetes integration problems.

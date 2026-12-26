@@ -1,0 +1,50 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "c8dac4689e6a68eb2524a9830e37af918b370944",
+  "packages": {
+    ".": {
+      "release-type": "go",
+      "include-component-in-tag": false,
+      "include-v-in-tag": true,
+      "bump-minor-pre-major": false,
+      "bump-patch-for-minor-pre-major": false,
+      "changelog-sections": [
+        { "type": "feat", "section": "Features" },
+        { "type": "feature", "section": "Features" },
+        { "type": "fix", "section": "Bug Fixes" },
+        { "type": "perf", "section": "Performance Improvements" },
+        { "type": "revert", "section": "Reverts" },
+        { "type": "docs", "section": "Documentation" },
+        { "type": "refactor", "section": "Code Refactoring" },
+        { "type": "style", "section": "Styles" },
+        { "type": "test", "section": "Tests" },
+        { "type": "build", "section": "Build System" },
+        { "type": "ci", "section": "Continuous Integration" },
+        { "type": "deps", "section": "Dependencies" },
+        { "type": "chore", "section": "Miscellaneous Chores" }
+      ],
+      "extra-files": [
+        {
+          "type": "generic",
+          "path": "charts/supabase-operator/Chart.yaml"
+        },
+        {
+          "type": "generic",
+          "path": "charts/supabase-project/Chart.yaml"
+        },
+        {
+          "type": "generic",
+          "path": "charts/supabase-operator/README.md"
+        },
+        {
+          "type": "generic",
+          "path": "charts/supabase-project/README.md"
+        },
+        {
+          "type": "generic",
+          "path": "docs/includes/chart-version.txt"
+        }
+      ]
+    }
+  }
+}
