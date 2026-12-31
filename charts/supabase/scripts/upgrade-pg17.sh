@@ -28,6 +28,9 @@
 #   - helm v3
 #   - Running Supabase Helm deployment with Postgres 15
 #   - PVC with enough free space for pg_upgrade (~2x current data)
+#   - timescaledb, plv8, plcoffee and plls not installed. They don't exist in
+#     Postgres 17, and dropping them also drops the data and functions that
+#     depend on them, so export what you need and drop them first.
 #
 # Backup:
 #   The original Postgres 15 data is preserved as a subdirectory
@@ -395,45 +398,30 @@ preflight() {
 }
 
 # --- Check incompatible extensions -----------------------------------------
-
-drop_extensions=""
+#
+# The script doesn't drop these extensions itself. DROP EXTENSION ... CASCADE
+# also drops what depends on them (TimescaleDB hypertable data, plv8 functions
+# and triggers), and $BACKUP_SUBPATH is this same data directory renamed after
+# the upgrade, so the backup wouldn't have them either.
 
 check_extensions() {
     info "Checking for incompatible extensions"
 
     local incompatible
-    incompatible=$(kubectl exec -n "$NAMESPACE" "$DB_POD_NAME" -- \
-        psql -h localhost -U supabase_admin -d postgres -At -c "
+    incompatible=$(run_sql "$DB_POD_NAME" -At -c "
             SELECT string_agg(extname, ', ')
             FROM pg_extension
             WHERE extname IN ('timescaledb', 'plv8', 'plcoffee', 'plls');
-        " 2>/dev/null | tr -d '[:space:]') || true
+        ") || die "Could not check the installed extensions."
 
     if [ -n "$incompatible" ]; then
         warn "Incompatible extensions found: $incompatible"
         warn "These do not exist in Postgres 17 and must be dropped before upgrading."
-        warn "If you proceed, they will be dropped automatically."
-        warn "The original data is preserved as a backup so you can roll back."
-        confirm "Drop these extensions and continue with the upgrade?"
-        drop_extensions="$incompatible"
+        warn "Dropping them also drops everything that depends on them, e.g."
+        warn "TimescaleDB hypertable data and plv8 functions and triggers, and the"
+        warn "backup this script keeps ($BACKUP_SUBPATH) can't bring them back."
+        die "Export what you need, drop these extensions, then re-run this script."
     fi
-}
-
-drop_incompatible_extensions() {
-    if [ -z "$drop_extensions" ]; then
-        return
-    fi
-    info "Dropping incompatible extensions"
-
-    local ext
-    echo "$drop_extensions" | tr ',' '\n' | while read -r ext; do
-        ext=$(echo "$ext" | tr -d '[:space:]')
-        [ -z "$ext" ] && continue
-        echo "  DROP EXTENSION $ext CASCADE"
-        kubectl exec -n "$NAMESPACE" "$DB_POD_NAME" -- \
-            psql -h localhost -U supabase_admin -d postgres \
-            -c "DROP EXTENSION IF EXISTS \"$ext\" CASCADE;"
-    done
 }
 
 # --- Show summary and confirm -----------------------------------------------
@@ -1127,7 +1115,6 @@ main() {
     check_extensions
     show_summary
     build_tarball
-    drop_incompatible_extensions
     backup_pgsodium
     scale_down
     run_upgrade
